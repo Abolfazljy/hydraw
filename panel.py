@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.35"
+PANEL_VERSION = "13.36"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1113,6 +1113,10 @@ class Handler(BaseHTTPRequestHandler):
                   "/manifest.json", "/sw.js")
         if path.startswith(public):
             return path
+        for marker in ("/status/", "/sub/"):
+            idx = path.find(marker)
+            if idx > 0:
+                return path[idx:]
         prefix = "/" + secret
         if path.startswith(prefix + "/") and \
                 path[len(prefix):].startswith(public):
