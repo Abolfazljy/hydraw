@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.16"
+PANEL_VERSION = "13.17"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1443,7 +1443,12 @@ class Handler(BaseHTTPRequestHandler):
             payload = {
                 "ip": public_ip(), "version": PANEL_VERSION,
                 "locations": [x["name"] for x in data["locations"]],
-                "location_configs": data["locations"],
+                 "location_configs": [
+                    {**x, "cc": x.get("cc") or next(
+                        (y["country_code"] for y in
+                         windscribe_locations()
+                         if y["name"] == x["name"]), "")}
+                    for x in data["locations"]],
                 "customers": customers,
                 "inbounds": inbounds, "stats": server_stats(),
                 "history": load_json(HISTORY_FILE, []),
@@ -1868,7 +1873,11 @@ class Handler(BaseHTTPRequestHandler):
                 port = safe_int(get("port"), 0, 0, 65535)
                 if name and name not in [x["name"]
                                          for x in data["locations"]]:
-                    data["locations"].append({"name": name, "port": port})
+                    cc = next((x["country_code"] for x in
+                               windscribe_locations()
+                               if x["name"] == name), "")
+                    data["locations"].append(
+                        {"name": name, "port": port, "cc": cc})
                     log_event(data, f"Location added: {name}")
             elif path == "/locations/delete":
                 name = get("name").strip()
@@ -1886,7 +1895,11 @@ class Handler(BaseHTTPRequestHandler):
                             continue  # customer entry, not owner's
                         name = str(f.get("location", "")).split("·")[0].strip()
                         if name and name not in [x["name"] for x in synced]:
-                            synced.append({"name": name, "port": port})
+                            cc = next((x["country_code"] for x in
+                                       windscribe_locations()
+                                       if x["name"] == name), "")
+                            synced.append({"name": name,
+                                           "port": port, "cc": cc})
                     if synced:
                         data["locations"] = synced
                         log_event(data, "Locations synced from Hydra: "
