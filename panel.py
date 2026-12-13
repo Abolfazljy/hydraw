@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.34"
+PANEL_VERSION = "13.35"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1114,6 +1114,9 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith(public):
             return path
         prefix = "/" + secret
+        if path.startswith(prefix + "/") and \
+                path[len(prefix):].startswith(public):
+            return path[len(prefix):]
         if path == prefix:
             return "/"
         if path.startswith(prefix + "/"):
