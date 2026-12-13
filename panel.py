@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.10"
+PANEL_VERSION = "13.11"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1364,6 +1364,26 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/windscribe-locations":
             body = json.dumps(windscribe_locations()).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path == "/api/ping-online":
+            import re as _re
+            from concurrent.futures import ThreadPoolExecutor
+            locs = windscribe_locations()
+            def _ping(x):
+                host = x.get("endpoint", "")
+                if not host:
+                    return x["name"], None
+                rc, out = run(["ping", "-c", "1", "-W", "1", host])
+                m = _re.search(r"time[=<]([\d.]+) ms", out)
+                return x["name"], (round(float(m.group(1)))
+                                    if m else None)
+            with ThreadPoolExecutor(max_workers=32) as pool:
+                result = dict(pool.map(_ping, locs))
+            body = json.dumps(result).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
