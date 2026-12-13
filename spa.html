@@ -46,6 +46,12 @@ tailwind.config = { theme: { extend: {
     border-radius:99px;background:linear-gradient(#5ac8fa,#0a84ff);box-shadow:0 0 12px rgba(10,132,255,.8)}
   .navsec{font-size:10px;font-weight:800;letter-spacing:.18em;color:#5b5b63;
     padding:14px 14px 5px;text-transform:uppercase}
+  .footbtn{display:flex;align-items:center;justify-content:center;gap:6px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);
+    border-radius:13px;padding:9px 6px;font-size:12.5px;font-weight:700;
+    color:#c9c9d1;transition:all .2s;cursor:pointer}
+  .footbtn:hover{background:rgba(10,132,255,.15);color:#5ac8fa;transform:translateY(-1px)}
+  html[data-theme="light"] .footbtn{background:#eef2fa;border-color:#dfe7f5;color:#3a4a66}
   .navbadge{margin-inline-start:auto;background:rgba(10,132,255,.16);color:#5ac8fa;
     font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px}
   .navbtn.active .navbadge{background:rgba(255,255,255,.22);color:#fff}
@@ -89,7 +95,7 @@ tailwind.config = { theme: { extend: {
     document.documentElement.dataset.theme = light ? 'light' : 'dark';
     localStorage.setItem('hydra-theme', light ? 'light' : 'dark');
     document.querySelectorAll('.theme-btn').forEach(b =>
-      b.textContent = light ? '🌙 Dark mode' : '☀️ Light mode');
+      b.textContent = light ? '🌙 Dark' : '☀️ Light');
   }
 </script>
 <div class="aurora" style="width:560px;height:560px;background:rgba(0,87,255,.30);top:-230px;right:-150px;animation:drift 16s ease-in-out infinite alternate"></div>
@@ -101,12 +107,25 @@ tailwind.config = { theme: { extend: {
   <aside class="hidden md:flex w-64 shrink-0 flex-col gap-1.5 p-5 border-r border-line glass sticky top-0 h-screen">
     <div class="text-[21px] font-extrabold tracking-tight px-2 pb-5"><svg viewBox="0 0 240 240" style="width:34px;height:34px;vertical-align:-9px;margin-inline-end:8px"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0047e0"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#002a80"/></linearGradient></defs><path d="M52 62 L84 30 L96 78 L76 128 L48 104 Z" fill="url(#lg2)"/><path d="M188 62 L156 30 L144 78 L164 128 L192 104 Z" fill="url(#lg2)"/><path d="M120 14 L162 58 L148 132 L120 176 L92 132 L78 58 Z" fill="url(#lg1)"/><path d="M120 14 L162 58 L120 84 L78 58 Z" fill="#a5ddff" opacity=".55"/><path d="M96 92 l16 -7 -3 12 z" fill="#04070f"/><path d="M144 92 l-16 -7 3 12 z" fill="#04070f"/><path d="M120 176 v18 M120 194 l-11 13 M120 194 l11 13" stroke="#5ac8fa" stroke-width="7" stroke-linecap="round" fill="none"/></svg>Hydra<span class="text-brand">W</span></div>
     <div id="nav" class="flex flex-col gap-1.5"></div>
-    <div class="mt-auto bg-zinc-900/70 border border-line rounded-2xl p-4 text-xs text-zinc-400">
-      <div id="side-ip" class="text-zinc-100 font-semibold text-[13px] font-mono">—</div>
-      <div id="side-uptime" class="mt-1">—</div>
-      <button onclick="toggleTheme()" class="theme-btn text-left text-sky-400 mt-2 block">☀️ Light mode</button>
-      <button onclick="toggleLang()" class="lang-btn text-left text-sky-400 mt-1 block">🌐 فارسی</button>
-      <a href="/logout" class="text-sky-400 mt-1 inline-block">Sign out</a><div class="text-zinc-600 text-[11px] mt-3">HydraW by <a class="text-sky-500" href="https://github.com/Abolfazljy/hydraw" target="_blank">Abolfazljy</a> · <a class="text-sky-500" href="https://t.me/Ab0lfazlj" target="_blank">@Ab0lfazlj</a></div>
+    <div class="mt-auto rounded-[20px] p-4 border border-line glass">
+      <div class="flex items-center gap-2.5">
+        <span class="live-dot"></span>
+        <div class="min-w-0">
+          <div id="side-ip" class="font-bold text-[13px] font-mono truncate">—</div>
+          <div id="side-uptime" class="text-zinc-500 text-[11px] truncate">—</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mt-3.5">
+        <button onclick="toggleTheme()" class="theme-btn footbtn">☀️ Light</button>
+        <a href="/logout" class="footbtn">⎋ Sign out</a>
+      </div>
+      <button onclick="openBugReport()"
+        class="w-full mt-2 rounded-[13px] py-2.5 text-[13px] font-bold text-white transition hover:-translate-y-px"
+        style="background:linear-gradient(90deg,#0a84ff,#7d3cff);box-shadow:0 8px 22px rgba(80,60,255,.35)">
+        🐞 Report a bug</button>
+      <div class="text-zinc-500 text-[11px] mt-3.5 text-center">HydraW by
+        <a class="text-sky-500 font-semibold" href="https://github.com/Abolfazljy/hydraw" target="_blank">Abolfazljy</a> ·
+        <a class="text-sky-500 font-semibold" href="https://t.me/Ab0lfazlj" target="_blank">@Ab0lfazlj</a></div>
     </div>
   </aside>
 
@@ -216,7 +235,7 @@ async function load(){
   document.getElementById('side-ip').textContent = DATA.ip || '—';
   document.getElementById('side-uptime').textContent =
     'Uptime ' + (DATA.stats.uptime||'-') + ' · Load ' + (DATA.stats.load||'-');
-  renderNav(); render(); applyLang();
+  renderNav(); render();
 }
 const NAV_ICONS = {
  dash:'<rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="5" rx="2.5"/><rect x="13" y="10" width="8" height="11" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/>',
@@ -932,40 +951,7 @@ document.getElementById('modal').addEventListener('click', ev => {
   if(ev.target.id === 'modal') closeModal();
 });
 if(document.documentElement.dataset.theme==='light')
-  document.querySelectorAll('.theme-btn').forEach(b=>b.textContent='🌙 Dark mode');
-
-const FA = {Dashboard:'داشبورد',Customers:'مشتری‌ها',Inbounds:'اینباندها',
-Locations:'لوکیشن‌ها','System status':'وضعیت سیستم','Online clients':'مشتری‌های آنلاین',
-Resellers:'نماینده‌ها',Settings:'تنظیمات','Activity log':'گزارش فعالیت',
-'New customer':'مشتری جدید','Sign out':'خروج','Light mode':'حالت روشن',
-'Dark mode':'حالت تیره','Online now':'آنلاین الان','Total usage':'مصرف کل',
-'Server RAM':'رم سرور',Disk:'دیسک',Active:'فعال',Disabled:'غیرفعال',
-Offline:'آفلاین',Profile:'پروفایل','Copy sub link':'کپی لینک اشتراک',
-'Reset usage':'ریست مصرف',Disable:'غیرفعال کن',Enable:'فعال کن',Delete:'حذف',
-'Usage chart':'نمودار مصرف','Hydra entries':'اینتری‌های هایدرا',
-'Add location':'افزودن لوکیشن','Sync from Hydra':'همگام‌سازی از هایدرا',
-'Add reseller':'افزودن نماینده','Panel account':'اکانت پنل',Security:'امنیت',
-'Telegram notifications':'اعلان‌های تلگرام','Backup & restore':'بکاپ و بازیابی',
-'Export CSV':'خروجی CSV',Backup:'بکاپ',All:'همه','All tags':'همه تگ‌ها'};
-function applyLang(){
-  const fa = localStorage.getItem('hydra-lang') === 'fa';
-  document.documentElement.dir = fa ? 'rtl' : 'ltr';
-  document.querySelectorAll('.lang-btn').forEach(b =>
-    b.textContent = fa ? '🌐 English' : '🌐 فارسی');
-  if(!fa) return;
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  while(walker.nextNode()) nodes.push(walker.currentNode);
-  nodes.forEach(n => {
-    const t = n.textContent.trim();
-    if(FA[t]) n.textContent = n.textContent.replace(t, FA[t]);
-  });
-}
-function toggleLang(){
-  const fa = localStorage.getItem('hydra-lang') === 'fa';
-  localStorage.setItem('hydra-lang', fa ? 'en' : 'fa');
-  location.reload();
-}
+  document.querySelectorAll('.theme-btn').forEach(b=>b.textContent='🌙 Dark');
 
 setInterval(()=>{ const c=document.getElementById('clock');
   if(c) c.textContent = new Date().toLocaleTimeString('en-GB'); }, 1000);
@@ -975,6 +961,45 @@ setInterval(async ()=>{
   if(r.ok){ DATA = await r.json(); render(); }
 }, 15000);
 load();
+</script>
+
+<div id="bug-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+  <div class="bg-[#101013] border border-zinc-800 rounded-[26px] p-7 w-full max-w-[460px] rise">
+    <div class="flex items-center justify-between mb-1">
+      <h2 class="text-[20px] font-extrabold tracking-tight">🐞 Report a bug</h2>
+      <button onclick="closeBugReport()" class="w-9 h-9 rounded-full bg-zinc-800 hover:bg-zinc-700">✕</button>
+    </div>
+    <p class="text-zinc-500 text-sm mb-5">Found a problem? Send a ticket to the panel owner.</p>
+    <form onsubmit="return sendBugReport(event)" class="space-y-3.5">
+      <input name="name" placeholder="Your name / Telegram ID (optional)"
+        class="w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm">
+      <select name="area" class="w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm">
+        <option>Dashboard</option><option>Customers</option><option>Locations</option>
+        <option>Subscription link</option><option>Connection / Hydra</option>
+        <option>Login</option><option>Other</option>
+      </select>
+      <textarea name="message" required rows="4" placeholder="What happened? Steps to reproduce…"
+        class="w-full bg-zinc-900 border border-zinc-800 rounded-[18px] px-4 py-3 text-sm"></textarea>
+      <button class="w-full bg-brand hover:bg-blue-500 transition rounded-full py-3 text-sm font-bold">Send ticket</button>
+      <div class="text-center text-zinc-500 text-xs">or message the owner directly:
+        <a class="text-sky-500 font-semibold" href="https://t.me/Ab0lfazlj" target="_blank">@Ab0lfazlj</a></div>
+    </form>
+  </div>
+</div>
+<script>
+function openBugReport(){ const m=document.getElementById('bug-modal');
+  m.classList.remove('hidden'); m.classList.add('flex'); }
+function closeBugReport(){ const m=document.getElementById('bug-modal');
+  m.classList.add('hidden'); m.classList.remove('flex'); }
+async function sendBugReport(ev){
+  ev.preventDefault();
+  const r = await fetch('/report-bug', {method:'POST',
+    body:new URLSearchParams(new FormData(ev.target))});
+  closeBugReport();
+  toast(r.ok ? 'Ticket sent to the owner ✓' : 'Could not send ticket');
+  ev.target.reset();
+  return false;
+}
 </script>
 </body>
 </html>
