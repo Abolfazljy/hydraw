@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.53"
+PANEL_VERSION = "13.54"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -515,6 +515,18 @@ def server_stats():
     rc, out = run(["conntrack", "-C"])
     stats["connections"] = out.strip() if rc == 0 else "-"
     return stats
+
+
+def safe_float(value, default=0.0, lo=None, hi=None):
+    try:
+        n = float(value)
+    except (TypeError, ValueError):
+        n = default
+    if lo is not None:
+        n = max(lo, n)
+    if hi is not None:
+        n = min(hi, n)
+    return n
 
 
 def safe_int(value, default=0, lo=None, hi=None):
