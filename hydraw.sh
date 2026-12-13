@@ -134,9 +134,10 @@ show_menu() {
 │  ${green}21.${plain} Backup Now                               │
 │  ${green}22.${plain} Enable BBR                               │
 │  ${green}23.${plain} Speedtest                                │
+│  ${green}24.${plain} Cloudflare SSL (behind orange cloud)     │
 ╚────────────────────────────────────────────────╝"
   show_status
-  read -rp "Please enter your selection [0-23]: " num
+  read -rp "Please enter your selection [0-24]: " num
   case "${num}" in
     0) exit 0 ;;
     1) bash <(curl -Ls "https://raw.githubusercontent.com/$REPO/main/install.sh") ;;
@@ -170,7 +171,9 @@ show_menu() {
     22) bbr_menu ;;
     23) command -v speedtest >/dev/null && speedtest \
           || curl -s https://raw.githubusercontent.com/sivel/speedtest-cli/master/speedtest.py | python3 - ;;
-    *) echo "Please enter the correct number [0-23]" ;;
+    24) read -rp "Domain (e.g. panel.example.com): " d
+        [ -n "$d" ] && bash "$DIR/setup-cloudflare.sh" "$d" ;;
+    *) echo "Please enter the correct number [0-24]" ;;
   esac
 }
 case "$1" in
