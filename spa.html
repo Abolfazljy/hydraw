@@ -170,7 +170,7 @@ tailwind.config = { theme: { extend: {
         <input name="name" required placeholder="e.g. Alex Carter" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="text-xs text-zinc-400 font-semibold">Volume cap (GB)</label>
-          <input id="f-cap" name="cap_gb" type="number" value="50" min="1" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
+          <input id="f-cap" name="cap_gb" type="number" value="50" min="0.01" step="0.01" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
         <div><label class="text-xs text-zinc-400 font-semibold">Duration (days)</label>
           <input id="f-days" name="days" type="number" value="30" min="1" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
         <div><label class="text-xs text-zinc-400 font-semibold">IP limit (0 = ∞)</label>
@@ -427,7 +427,7 @@ function customerRow(x){
           </div>
           <form onsubmit="return editCustomer(event,${x.id})" class="flex flex-col gap-2">
             <input name="name" value="${esc(x.name)}" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
-            <input name="cap_gb" type="number" value="${x.cap_gb}" min="1" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
+            <input name="cap_gb" type="number" value="${x.cap_gb}" min="0.01" step="0.01" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
             <input name="note" value="${esc(x.note||'')}" placeholder="Note" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
             <input name="tag" value="${esc(x.tag||'')}" placeholder="Tag" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
             <input name="telegram_chat" value="${esc(x.telegram_chat||'')}" placeholder="Telegram chat ID" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
