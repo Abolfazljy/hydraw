@@ -6,9 +6,16 @@
 # Needs a Cloudflare API token with Zone.DNS Edit permission,
 # passed as CF_TOKEN env or entered interactively.
 set -e
-DOMAIN="$1"
+MODE="panel"
+if [ "$1" = "--sub-only" ]; then
+  MODE="sub"
+  DOMAIN="$2"
+else
+  DOMAIN="$1"
+fi
 if [ -z "$DOMAIN" ]; then
-  echo "Usage: $0 panel.example.com"
+  echo "Usage: $0 panel.example.com [link.example.com]"
+  echo "   or: $0 --sub-only link.example.com"
   exit 1
 fi
 if [ -z "$CF_TOKEN" ]; then
@@ -33,13 +40,14 @@ if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then
   curl -s https://get.acme.sh | sh -s email=admin@"$DOMAIN" >/dev/null
 fi
 "$HOME/.acme.sh/acme.sh" --set-default-ca --server letsencrypt
-"$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$DOMAIN" --force
-
-mkdir -p /etc/hydraw/ssl
-"$HOME/.acme.sh/acme.sh" --install-cert -d "$DOMAIN" \
-  --key-file /etc/hydraw/ssl/key.pem \
-  --fullchain-file /etc/hydraw/ssl/cert.pem \
-  --reloadcmd "systemctl reload caddy || systemctl restart caddy || true"
+if [ "$MODE" = "panel" ]; then
+  "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$DOMAIN" --force
+  mkdir -p /etc/hydraw/ssl
+  "$HOME/.acme.sh/acme.sh" --install-cert -d "$DOMAIN" \
+    --key-file /etc/hydraw/ssl/key.pem \
+    --fullchain-file /etc/hydraw/ssl/cert.pem \
+    --reloadcmd "systemctl reload caddy || systemctl restart caddy || true"
+fi
 
 # Caddy with the issued certificate
 if ! command -v caddy >/dev/null; then
@@ -51,9 +59,10 @@ if ! command -v caddy >/dev/null; then
     | tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null
   apt-get update -qq && apt-get install -y -qq caddy >/dev/null
 fi
-SUB_DOMAIN="${2:-}"
-if [ -z "$SUB_DOMAIN" ]; then
-  read -rp "Subscription domain (empty = same as panel, e.g. sub.example.com): " SUB_DOMAIN
+if [ "$MODE" = "sub" ]; then
+  SUB_DOMAIN="$DOMAIN"
+else
+  SUB_DOMAIN="${2:-}"
 fi
 if [ -n "$SUB_DOMAIN" ]; then
   export CF_Token="$CF_TOKEN" CF_Zone_ID="$CF_ZONE_ID"
@@ -63,7 +72,27 @@ if [ -n "$SUB_DOMAIN" ]; then
     --key-file /etc/hydraw/ssl-sub/key.pem \
     --fullchain-file /etc/hydraw/ssl-sub/cert.pem \
     --reloadcmd "systemctl reload caddy || systemctl restart caddy || true"
-  cat > /etc/caddy/Caddyfile <<EOF
+  if [ "$MODE" = "sub" ] && [ -f /etc/caddy/Caddyfile ]; then
+    python3 - "$SUB_DOMAIN" <<'PYEOF2'
+import re, sys
+sub = sys.argv[1]
+text = open("/etc/caddy/Caddyfile").read()
+text = re.sub(r"(?m)^" + re.escape(sub) + r" \{.*?^\}\n?",
+              "", text, flags=re.S)
+open("/etc/caddy/Caddyfile", "w").write(text.rstrip() + "\n")
+PYEOF2
+    cat >> /etc/caddy/Caddyfile <<EOF
+$SUB_DOMAIN {
+    tls /etc/hydraw/ssl-sub/cert.pem /etc/hydraw/ssl-sub/key.pem
+    @sub path /status/* /sub/* /server-status
+    handle @sub {
+        reverse_proxy 127.0.0.1:$PANEL_PORT
+    }
+    respond "Not found" 404
+}
+EOF
+  else
+    cat > /etc/caddy/Caddyfile <<EOF
 $DOMAIN {
     tls /etc/hydraw/ssl/cert.pem /etc/hydraw/ssl/key.pem
     reverse_proxy 127.0.0.1:$PANEL_PORT
@@ -77,6 +106,7 @@ $SUB_DOMAIN {
     respond "Not found" 404
 }
 EOF
+  fi
 else
   cat > /etc/caddy/Caddyfile <<EOF
 $DOMAIN {
