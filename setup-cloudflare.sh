@@ -16,6 +16,10 @@ if [ -z "$CF_TOKEN" ]; then
   echo
 fi
 export CF_Token="$CF_TOKEN"
+if [ -z "$CF_ZONE_ID" ]; then
+  read -rp "Cloudflare Zone ID (domain Overview page, right side): " CF_ZONE_ID
+fi
+export CF_Zone_ID="$CF_ZONE_ID"
 
 PANEL_PORT=$(grep -o 'PANEL_PORT=[0-9]*' \
   /etc/systemd/system/hydra-panel.service 2>/dev/null | cut -d= -f2)
@@ -29,7 +33,7 @@ if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then
   curl -s https://get.acme.sh | sh -s email=admin@"$DOMAIN" >/dev/null
 fi
 "$HOME/.acme.sh/acme.sh" --set-default-ca --server letsencrypt
-"$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$DOMAIN" || true
+"$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$DOMAIN" --force
 
 mkdir -p /etc/hydraw/ssl
 "$HOME/.acme.sh/acme.sh" --install-cert -d "$DOMAIN" \
