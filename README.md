@@ -18,3 +18,11 @@ bash <(curl -Ls https://raw.githubusercontent.com/Abolfazljy/hydraw/main/install
 ```
 Then run `hydraw` for the management menu. Updates are one click
 inside the panel: Settings → Panel update.
+
+## Author
+
+HydraW is created and maintained by [Abolfazljy](https://github.com/Abolfazljy).
+
+## License
+
+MIT © 2026 Abolfazljy — see [LICENSE](LICENSE).
