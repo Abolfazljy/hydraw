@@ -213,7 +213,11 @@ const FLAGS = {};
 const flagImg = cc => cc && cc.length===2
   ? `<img src="https://flagcdn.com/w40/${cc.toLowerCase()}.png" alt="${cc}" style="width:26px;height:19px;border-radius:4px;object-fit:cover;vertical-align:-4px;box-shadow:0 1px 4px rgba(0,0,0,.25)" loading="lazy">`
   : '<span style="font-size:18px">🌐</span>';
-const flagBadge = loc => flagImg(CODES[loc]);
+const flagBadge = loc => {
+  const cfg = (typeof DATA !== 'undefined' && DATA &&
+    DATA.location_configs || []).find(x => x.name === loc);
+  return flagImg((cfg && cfg.cc) || CODES[loc]);
+};
 const PLANS = {shared:{cap:50,days:30,ip:2,rate:0,note:'Shared plan'},
   dedicated:{cap:100,days:30,ip:3,rate:0,note:'Dedicated plan'},
   premium:{cap:200,days:30,ip:5,rate:0,note:'Premium plan'},
