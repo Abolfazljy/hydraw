@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.38"
+PANEL_VERSION = "13.39"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -381,8 +381,46 @@ def current_counter(cust, counters):
     return total
 
 
-def customer_usage(cust, counters):
-    return cust.get("usage_offset", 0) + current_counter(cust, counters)
+def conntrack_bytes(customers):
+    """Bytes per customer from conntrack flow accounting (both ways).
+
+    Hydra forwards with raw sockets, so nft counters only see the
+    handshake; conntrack sees every forwarded packet.
+    """
+    run(["sysctl", "-w", "net.netfilter.nf_conntrack_acct=1"])
+    port_owner = {}
+    for c in customers:
+        for e in cust_entries(c):
+            port_owner[e["port"]] = c["id"]
+    result = {c["id"]: 0 for c in customers}
+    rc, out = run(["conntrack", "-L", "-p", "udp"])
+    if rc != 0:
+        return result
+    import re
+    for line in out.splitlines():
+        m = re.search(r"dport=(\d+)", line)
+        if not m:
+            continue
+        owner = port_owner.get(int(m.group(1)))
+        if owner is None:
+            continue
+        result[owner] += sum(int(x) for x in
+                             re.findall(r"bytes=(\d+)", line))
+    return result
+
+
+_ct_cache = {"t": 0, "data": {}}
+
+
+def customer_usage(cust, counters, ct_bytes=None):
+    current = current_counter(cust, counters)
+    if ct_bytes is None:
+        if time.time() - _ct_cache["t"] > 10:
+            _ct_cache.update(t=time.time(),
+                             data=conntrack_bytes([cust]))
+        ct_bytes = _ct_cache["data"]
+    current = max(current, ct_bytes.get(cust["id"], 0))
+    return cust.get("usage_offset", 0) + current
 
 
 def online_ips(customers):
@@ -624,13 +662,15 @@ def enforce_limits():
     """Cap / expiry / IP-limit enforcement + alerts. Returns #disabled."""
     data = load_data()
     counters = read_counters()
+    ct_bytes = conntrack_bytes(data["customers"])
     online = online_ips(data["customers"])
     settings = load_settings()
     changed = disabled = 0
     for cust in data["customers"]:
         for entry in cust_entries(cust):
             add_counter(cust["id"], entry["location"], entry["port"])
-        current = current_counter(cust, counters)
+        current = max(current_counter(cust, counters),
+                      ct_bytes.get(cust["id"], 0))
         last = cust.get("last_counter", 0)
         if current < last:
             cust["usage_offset"] = cust.get("usage_offset", 0) + last
@@ -645,7 +685,7 @@ def enforce_limits():
             log_event(data, f"{cust['name']}: first connection, "
                             "subscription started")
             changed += 1
-        used = customer_usage(cust, counters)
+        used = customer_usage(cust, counters, ct_bytes)
         cap0 = cust["cap_gb"] * 1024 ** 3
         if not cust["enabled"] and not (
                 cust.get("auto_renew") and not cust.get("pending_start")
