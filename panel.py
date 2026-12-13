@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.5"
+PANEL_VERSION = "13.6"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -418,6 +418,11 @@ def server_stats():
     rc, out = run(["conntrack", "-C"])
     stats["connections"] = out.strip() if rc == 0 else "-"
     return stats
+
+
+def profile_filename(cust):
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", cust.get("name", "")).strip("-.")
+    return f"{name or 'hydra'}.json"
 
 
 def fmt_bytes(n):
@@ -1170,8 +1175,9 @@ class Handler(BaseHTTPRequestHandler):
                         content = f.read()
                     self.send_response(200)
                     self.send_header("Content-Type", "application/json")
-                    self.send_header("Content-Disposition",
-                                     'attachment; filename="hydra.json"')
+                    self.send_header(
+                        "Content-Disposition",
+                        f'attachment; filename="{profile_filename(cust)}"')
                     self.end_headers()
                     self.wfile.write(content)
                 else:
@@ -1209,7 +1215,7 @@ class Handler(BaseHTTPRequestHandler):
             onclick="navigator.clipboard.writeText(location.origin+'/sub/{token}');this.textContent='✅ Copied'">
             Copy subscription link</button>
             <p class="muted" style="font-size:13px;margin-top:16px">
-            Import the downloaded <b>hydra.json</b> in the Windscribe app
+            Import the downloaded profile file in the Windscribe app
             (Settings → Connection → Hydra), then connect.</p>
             <p class="muted" style="font-size:11px;text-align:center;margin-top:22px">
             HydraW by <a href="https://github.com/Abolfazljy/hydraw">Abolfazljy</a> ·
@@ -1304,8 +1310,9 @@ class Handler(BaseHTTPRequestHandler):
                     content = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Disposition",
-                                 f'attachment; filename="hydra-{cid}.json"')
+                self.send_header(
+                    "Content-Disposition",
+                    f'attachment; filename="{profile_filename(cust)}"')
                 self.end_headers()
                 self.wfile.write(content)
                 return
