@@ -65,7 +65,7 @@ try:
     s = json.load(open("settings.json"))
 except Exception:
     s = {}
-s["panel_username"] = username
+s["admin_username"] = username
 s["password_hash"] = hashlib.sha256(password.encode()).hexdigest()
 if path:
     s["panel_path"] = path
