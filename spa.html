@@ -941,7 +941,7 @@ async function act(path, fields, msg){
 function editCustomer(ev, id){
   ev.preventDefault();
   const fd = new FormData(ev.target); fd.append('id', id);
-  postForm('/edit', fd).then(async r=>{ if(!r.ok){ toast('Error: '+(await r.text()).slice(0,120)); return; } toast('Saved'); await load(); });
+  postForm('/customer-edit', fd).then(async r=>{ if(!r.ok){ toast('Error: '+(await r.text()).slice(0,120)); return; } toast('Saved'); await load(); });
   return false;
 }
 function saveSettings(ev){
