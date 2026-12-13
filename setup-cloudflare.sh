@@ -56,7 +56,8 @@ if [ -z "$SUB_DOMAIN" ]; then
   read -rp "Subscription domain (empty = same as panel, e.g. sub.example.com): " SUB_DOMAIN
 fi
 if [ -n "$SUB_DOMAIN" ]; then
-  "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$SUB_DOMAIN" --force || true
+  export CF_Token="$CF_TOKEN" CF_Zone_ID="$CF_ZONE_ID"
+  "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$SUB_DOMAIN" --force
   mkdir -p /etc/hydraw/ssl-sub
   "$HOME/.acme.sh/acme.sh" --install-cert -d "$SUB_DOMAIN" \
     --key-file /etc/hydraw/ssl-sub/key.pem \
