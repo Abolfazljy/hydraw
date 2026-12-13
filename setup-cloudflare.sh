@@ -88,7 +88,7 @@ PYEOF2
     cat >> /etc/caddy/Caddyfile <<EOF
 $SUB_DOMAIN {
     tls /etc/hydraw/ssl-sub/cert.pem /etc/hydraw/ssl-sub/key.pem
-    @sub path /status/* /sub/* /server-status
+    @sub path /status/* /sub/* /server-status */status/* */sub/*
     handle @sub {
         reverse_proxy 127.0.0.1:$PANEL_PORT
     }
@@ -103,7 +103,7 @@ $DOMAIN {
 }
 $SUB_DOMAIN {
     tls /etc/hydraw/ssl-sub/cert.pem /etc/hydraw/ssl-sub/key.pem
-    @sub path /status/* /sub/* /server-status
+    @sub path /status/* /sub/* /server-status */status/* */sub/*
     handle @sub {
         reverse_proxy 127.0.0.1:$PANEL_PORT
     }
