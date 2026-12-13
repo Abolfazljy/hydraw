@@ -1,0 +1,60 @@
+#!/bin/bash
+# HydraW behind Cloudflare: DNS-01 certificate + Caddy reverse proxy.
+# The panel (HTTP) sits behind Cloudflare's orange cloud; Hydra UDP
+# traffic itself cannot pass through Cloudflare and stays direct.
+# Usage: ./setup-cloudflare.sh panel.example.com
+# Needs a Cloudflare API token with Zone.DNS Edit permission,
+# passed as CF_TOKEN env or entered interactively.
+set -e
+DOMAIN="$1"
+if [ -z "$DOMAIN" ]; then
+  echo "Usage: $0 panel.example.com"
+  exit 1
+fi
+if [ -z "$CF_TOKEN" ]; then
+  read -rsp "Cloudflare API token (Zone.DNS Edit): " CF_TOKEN
+  echo
+fi
+export CF_Token="$CF_TOKEN"
+
+PANEL_PORT=$(grep -o 'PANEL_PORT=[0-9]*' \
+  /etc/systemd/system/hydra-panel.service 2>/dev/null | cut -d= -f2)
+PANEL_PORT=${PANEL_PORT:-8080}
+
+apt-get update -qq
+apt-get install -y -qq curl socat cron >/dev/null
+
+# acme.sh + DNS-01 via Cloudflare (works with orange cloud on)
+if [ ! -f "$HOME/.acme.sh/acme.sh" ]; then
+  curl -s https://get.acme.sh | sh -s email=admin@"$DOMAIN" >/dev/null
+fi
+"$HOME/.acme.sh/acme.sh" --set-default-ca --server letsencrypt
+"$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$DOMAIN" || true
+
+mkdir -p /etc/hydraw/ssl
+"$HOME/.acme.sh/acme.sh" --install-cert -d "$DOMAIN" \
+  --key-file /etc/hydraw/ssl/key.pem \
+  --fullchain-file /etc/hydraw/ssl/cert.pem \
+  --reloadcmd "systemctl reload caddy || systemctl restart caddy"
+
+# Caddy with the issued certificate
+if ! command -v caddy >/dev/null; then
+  apt-get install -y -qq debian-keyring debian-archive-keyring \
+    apt-transport-https gnupg >/dev/null
+  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' \
+    | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' \
+    | tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null
+  apt-get update -qq && apt-get install -y -qq caddy >/dev/null
+fi
+cat > /etc/caddy/Caddyfile <<EOF
+$DOMAIN {
+    tls /etc/hydraw/ssl/cert.pem /etc/hydraw/ssl/key.pem
+    reverse_proxy 127.0.0.1:$PANEL_PORT
+}
+EOF
+systemctl reload caddy || systemctl restart caddy
+echo "Done: https://$DOMAIN (behind Cloudflare)"
+echo "In Cloudflare DNS keep the orange cloud ON for $DOMAIN,"
+echo "SSL mode: Full (strict). Restrict panel port $PANEL_PORT"
+echo "in the cloud firewall so only Cloudflare can reach it."
