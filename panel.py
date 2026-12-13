@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.40"
+PANEL_VERSION = "13.41"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1423,6 +1423,30 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(content)
                 return
             self.send_html("Profile not found", 404)
+            return
+        if path == "/debug-usage":
+            user = self.session_user() or {}
+            if user.get("role") != "admin":
+                self.send_html("Admin only", 403)
+                return
+            data = load_data()
+            ports = sorted(e["port"] for c in data["customers"]
+                           for e in cust_entries(c))
+            rc, ct = run(["conntrack", "-L", "-p", "udp"])
+            lines = [ln for ln in ct.splitlines()
+                     if any(f"dport={p}" in ln or f"sport={p}" in ln
+                            for p in ports)]
+            _, acct = run(["sysctl", "-n",
+                           "net.netfilter.nf_conntrack_acct"])
+            _, counters_out = run(["nft", "list", "counters", "table",
+                                   "inet", "accounting"])
+            body = ("<pre>customer ports: " + str(ports) +
+                    "\nnf_conntrack_acct: " + acct +
+                    "\n\nconntrack flows:\n" +
+                    html.escape("\n".join(lines) or "(none)") +
+                    "\n\nnft counters:\n" +
+                    html.escape(counters_out) + "</pre>")
+            self.send_html(body)
             return
         if path == "/api/stats":
             data = load_data()
