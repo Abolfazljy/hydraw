@@ -46,6 +46,7 @@ tailwind.config = { theme: { extend: {
   html[data-theme="light"] .statcard{background:#ffffff!important;border-color:#e3e7f0!important;color:#111318!important;box-shadow:0 6px 24px rgba(15,35,90,.06)}
   html[data-theme="light"] .statcard .text-zinc-500{color:#6b7280!important}
   html[data-theme="light"] pre{color:#a5ddff!important}
+  html[data-theme="light"] #loc-list{background:#ffffff!important}
   html[data-theme="light"] .gauge-hole{background:#ffffff!important}
   html[data-theme="light"] .gauge-ring{background:conic-gradient(var(--gc) var(--gp),#e3e7f0 0)!important}
   html[data-theme="light"] .hover\:bg-zinc-700:hover{background:#dde4f2!important}
@@ -164,9 +165,10 @@ const PAGES = [
 ];
 const CODES = {Stockholm:'SE',Istanbul:'TR',Frankfurt:'DE',Amsterdam:'NL',London:'GB',Paris:'FR',Dubai:'AE','US East':'US',Zurich:'CH',Toronto:'CA',Singapore:'SG',Tokyo:'JP',Sydney:'AU',Mumbai:'IN','Hong Kong':'HK',Warsaw:'PL',Madrid:'ES',Milan:'IT',Vienna:'AT',Prague:'CZ',Bucharest:'RO',Helsinki:'FI',Oslo:'NO',Copenhagen:'DK',Dublin:'IE',Brussels:'BE',Tirana:'AL'};
 const FLAGS = {};
-const flagBadge = loc => CODES[loc]
-  ? `<span style="display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 6px;border-radius:7px;background:linear-gradient(135deg,#0a84ff,#0047e0);color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px;vertical-align:-4px">${CODES[loc]}</span>`
+const flagImg = cc => cc && cc.length===2
+  ? `<img src="https://flagcdn.com/w40/${cc.toLowerCase()}.png" alt="${cc}" style="width:26px;height:19px;border-radius:4px;object-fit:cover;vertical-align:-4px;box-shadow:0 1px 4px rgba(0,0,0,.25)" loading="lazy">`
   : '<span style="font-size:18px">🌐</span>';
+const flagBadge = loc => flagImg(CODES[loc]);
 const PLANS = {shared:{cap:50,days:30,ip:2,rate:0,note:'Shared plan'},
   dedicated:{cap:100,days:30,ip:3,rate:0,note:'Dedicated plan'},
   premium:{cap:200,days:30,ip:5,rate:0,note:'Premium plan'},
@@ -429,9 +431,14 @@ function renderLocations(c){
       <input id="loc-search" placeholder="🔍 Search Windscribe locations online…"
         oninput="filterOnlineLocations(this.value)"
         class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm flex-1 min-w-[220px]">
-      <select id="loc-select" name="name" required
-        class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm flex-1 min-w-[220px]">
-        <option value="">Loading online server list…</option></select>
+      <div class="relative flex-1 min-w-[280px]">
+        <input type="hidden" id="loc-select" name="name">
+        <button type="button" id="loc-btn" onclick="toggleLocList(event)"
+          class="w-full bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm text-left flex items-center gap-2.5">
+          <span id="loc-btn-label" class="flex-1 truncate">Loading online server list…</span>
+          <span class="text-zinc-500">▾</span></button>
+        <div id="loc-list" class="hidden absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-[380px] overflow-auto rounded-[18px] border border-line bg-card shadow-[0_24px_60px_rgba(0,0,0,.45)] p-1.5"></div>
+      </div>
       <input name="port" type="number" min="0" max="65535" placeholder="Your UDP port"
         class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm w-44">
       <button class="bg-brand hover:bg-blue-500 transition rounded-full px-6 py-3 text-sm font-bold">Add location</button>
@@ -456,17 +463,60 @@ function flagEmoji(cc){
   return String.fromCodePoint(...[...cc.toUpperCase()]
     .map(ch => 127397 + ch.charCodeAt(0)));
 }
-function renderOnlineOptions(list){
-  const sel = document.getElementById('loc-select');
-  if(!sel) return;
-  const configured = new Set(DATA.locations);
-  sel.innerHTML = list.map(x =>
-    `<option value="${esc(x.name)}" ${configured.has(x.name)?'disabled':''}>
-     ${flagEmoji(x.country_code)} ${esc(x.name)} · ${esc(x.region)}
-     ${x.pro ? '· Pro' : '· Free'} · load ${x.health}%
-     ${configured.has(x.name) ? '(added)' : ''}</option>`).join('')
-    || '<option value="">No locations match</option>';
+let ONLINE_PINGS = {}, LOC_SORT = 'ping';
+function pingBadge(ms){
+  if(ms==null) return '<span class="text-zinc-500 text-xs font-semibold w-[64px] text-right">— ms</span>';
+  const cls = ms<60?'text-emerald-400':ms<120?'text-amber-400':'text-red-400';
+  return `<span class="${cls} text-xs font-extrabold w-[64px] text-right">${ms} ms</span>`;
 }
+function renderOnlineOptions(list){
+  const box = document.getElementById('loc-list');
+  if(!box) return;
+  const configured = new Set(DATA.locations);
+  let rows = [...list];
+  if(LOC_SORT==='ping') rows.sort((a,b)=>
+    (ONLINE_PINGS[a.name]??9999)-(ONLINE_PINGS[b.name]??9999));
+  box.innerHTML = `<div class="flex gap-1.5 p-1.5 pb-2">
+    <button type="button" onclick="LOC_SORT='ping';filterOnlineLocations(document.getElementById('loc-search').value)"
+      class="px-3 py-1.5 rounded-full text-xs font-bold ${LOC_SORT==='ping'?'bg-brand text-white':'bg-zinc-800 text-zinc-400'}">Sort: Ping</button>
+    <button type="button" onclick="LOC_SORT='name';filterOnlineLocations(document.getElementById('loc-search').value)"
+      class="px-3 py-1.5 rounded-full text-xs font-bold ${LOC_SORT==='name'?'bg-brand text-white':'bg-zinc-800 text-zinc-400'}">Sort: Name</button>
+    <span class="ml-auto text-zinc-500 text-xs self-center">${rows.length} locations</span></div>`
+   + (rows.map(x => {
+    const added = configured.has(x.name);
+    return `<button type="button" ${added?'disabled':''}
+      data-name="${esc(x.name)}" data-cc="${esc(x.country_code)}" data-region="${esc(x.region)}"
+      onclick="pickLocation(this)"
+      class="w-full flex items-center gap-3 px-3 py-2.5 rounded-[13px] text-left transition ${added?'opacity-45 cursor-not-allowed':'hover:bg-blue-500/10'}">
+      ${flagImg(x.country_code)}
+      <span class="flex-1 min-w-0">
+        <span class="block font-bold text-sm truncate">${esc(x.name)}
+          <span class="text-zinc-500 font-semibold">· ${esc(x.region)}</span></span>
+        <span class="flex items-center gap-2 mt-1">
+          <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded ${x.pro?'bg-amber-500/15 text-amber-400':'bg-emerald-500/15 text-emerald-400'}">${x.pro?'PRO':'FREE'}</span>
+          <span class="h-1.5 w-16 rounded-full bg-zinc-800 overflow-hidden inline-block">
+            <span class="block h-full rounded-full ${x.health<40?'bg-emerald-400':x.health<70?'bg-amber-400':'bg-red-400'}" style="width:${Math.min(100,x.health)}%"></span></span>
+          <span class="text-zinc-500 text-[11px] font-semibold">load ${x.health}%</span>
+          ${added?'<span class="text-zinc-500 text-[11px] font-bold">added</span>':''}
+        </span></span>
+      ${pingBadge(ONLINE_PINGS[x.name])}
+    </button>`;}).join('')
+    || '<div class="p-4 text-zinc-500 text-sm">No locations match</div>');
+}
+function pickLocation(el){
+  document.getElementById('loc-select').value = el.dataset.name;
+  document.getElementById('loc-btn-label').innerHTML =
+    flagImg(el.dataset.cc) + ' <b>' + esc(el.dataset.name) + '</b> · ' + esc(el.dataset.region);
+  document.getElementById('loc-list').classList.add('hidden');
+}
+function toggleLocList(ev){
+  ev.stopPropagation();
+  document.getElementById('loc-list').classList.toggle('hidden');
+}
+document.addEventListener('click', e=>{
+  const box = document.getElementById('loc-list');
+  if(box && !box.contains(e.target)) box.classList.add('hidden');
+});
 function filterOnlineLocations(q){
   q = q.toLowerCase();
   renderOnlineOptions(ONLINE_LOCS.filter(x =>
@@ -479,7 +529,13 @@ async function loadOnlineLocations(){
   try{
     const r = await fetch('/api/windscribe-locations');
     ONLINE_LOCS = await r.json();
+    const lbl = document.getElementById('loc-btn-label');
+    if(lbl) lbl.textContent = 'Choose a location…';
     renderOnlineOptions(ONLINE_LOCS);
+    fetch('/api/ping-online').then(r=>r.json()).then(p=>{
+      ONLINE_PINGS = p;
+      filterOnlineLocations(document.getElementById('loc-search')?.value||'');
+    }).catch(()=>{});
     if(status) status.textContent = ONLINE_LOCS.length
       ? ONLINE_LOCS.length + ' locations loaded live from Windscribe.'
       : 'Could not load the online list — check server internet.';
@@ -489,6 +545,8 @@ async function loadOnlineLocations(){
 }
 function addLocation(ev){
   ev.preventDefault();
+  if(!document.getElementById('loc-select').value){
+    toast('Choose a location first', true); return false; }
   postForm('/locations/add', new FormData(ev.target))
     .then(async ()=>{ toast('Location added'); await load(); });
   return false;
