@@ -1616,7 +1616,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"ok": False, "error": str(e)}, 400)
             return
         if path in ("/update/check", "/update/from-url"):
-            url = load_settings().get("update_url", "").strip()
+            url = (load_settings().get("update_url", "").strip() or
+                   "https://raw.githubusercontent.com/Abolfazljy/hydraw/main/version.json")
             if not url:
                 self.send_json({"ok": False,
                                 "error": "Set update URL in Settings first"},
@@ -1867,7 +1868,8 @@ if __name__ == "__main__":
                 snapshot_customer_history()
                 settings = load_settings()
                 today = time.strftime("%Y-%m-%d")
-                update_url = settings.get("update_url", "").strip()
+                update_url = (settings.get("update_url", "").strip() or
+                              "https://raw.githubusercontent.com/Abolfazljy/hydraw/main/version.json")
                 if update_url and today != last_backup_day:
                     try:
                         req = urllib.request.Request(
