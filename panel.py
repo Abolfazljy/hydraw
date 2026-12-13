@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.6"
+PANEL_VERSION = "13.7"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -100,12 +100,16 @@ def load_json(path, default):
     return default
 
 
-def save_json(path, data):
-    tmp = path + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
+import threading as _threading
+_SAVE_LOCK = _threading.Lock()
 
+
+def save_json(path, data):
+    with _SAVE_LOCK:
+        tmp = f"{path}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp, path)
 
 def load_data():
     data = load_json(DATA_FILE, {"next_id": 1, "customers": [], "log": []})
@@ -185,10 +189,10 @@ def windscribe_locations():
     return result
 
 
-def telegram_notify(text):
+def telegram_notify(text, chat_id=None):
     settings = load_settings()
     token = settings.get("telegram_token") or os.environ.get("TELEGRAM_BOT_TOKEN", "")
-    chat = settings.get("telegram_chat") or os.environ.get("TELEGRAM_CHAT_ID", "")
+    chat = chat_id or settings.get("telegram_chat") or os.environ.get("TELEGRAM_CHAT_ID", "")
     if not token or not chat:
         return
     try:
@@ -420,6 +424,18 @@ def server_stats():
     return stats
 
 
+def safe_int(value, default=0, lo=None, hi=None):
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        n = default
+    if lo is not None:
+        n = max(lo, n)
+    if hi is not None:
+        n = min(hi, n)
+    return n
+
+
 def profile_filename(cust):
     name = re.sub(r"[^A-Za-z0-9._-]+", "-", cust.get("name", "")).strip("-.")
     return f"{name or 'hydra'}.json"
@@ -450,16 +466,18 @@ def export_profile(cust):
     os.makedirs(PROFILE_DIR, exist_ok=True)
     path = os.path.join(PROFILE_DIR, f"customer-{cust['id']}.json")
     rc, out = run(["hydra", "export"])
-    text = out
+    ports = {e["port"] for e in cust_entries(cust)}
     try:
-        filtered = filter_profile(json.loads(out), set(cust["ports"]))
-        if filtered is not None:
-            text = json.dumps(filtered, indent=2)
+        filtered = filter_profile(json.loads(out), ports)
     except Exception:
-        pass
+        filtered = None
+    if filtered is None:
+        cust["profile"] = ""
+        return None
     with open(path, "w") as f:
-        f.write(text)
+        f.write(json.dumps(filtered, indent=2))
     cust["profile"] = path
+    return path
 
 
 def create_customer(name, cap_gb, days, note="", locations=None,
@@ -590,8 +608,6 @@ def enforce_limits():
         if current != last:
             cust["last_counter"] = current
             changed += 1
-        if not cust["enabled"]:
-            continue
         if cust.get("pending_start") and online.get(cust["id"]):
             cust["pending_start"] = False
             cust["expiry"] = int(time.time()) + \
@@ -600,6 +616,11 @@ def enforce_limits():
                             "subscription started")
             changed += 1
         used = customer_usage(cust, counters)
+        cap0 = cust["cap_gb"] * 1024 ** 3
+        if not cust["enabled"] and not (
+                cust.get("auto_renew") and not cust.get("pending_start")
+                and (used >= cap0 or time.time() > cust["expiry"])):
+            continue
         cap = cust["cap_gb"] * 1024 ** 3
         days_left = (cust["expiry"] - int(time.time())) // 86400
         usage_alert = (not cust.get("alerted_usage")
@@ -616,19 +637,11 @@ def enforce_limits():
             log_event(data, msg)
             telegram_notify(msg)
             if expiry_alert and cust.get("telegram_chat"):
-                settings_chat = load_settings().get("telegram_chat")
-                try:
-                    save = load_settings()
-                    save["telegram_chat"] = cust["telegram_chat"]
-                    save_json(SETTINGS_FILE, save)
-                    telegram_notify(
-                        f"⏳ Your Hydra subscription ({cust['name']}) "
-                        f"expires in {max(0, days_left)} days. "
-                        "Contact support to renew.")
-                    save["telegram_chat"] = settings_chat or ""
-                    save_json(SETTINGS_FILE, save)
-                except Exception:
-                    pass
+                telegram_notify(
+                    f"⏳ Your Hydra subscription ({cust['name']}) "
+                    f"expires in {max(0, days_left)} days. "
+                    "Contact support to renew.",
+                    chat_id=cust["telegram_chat"])
             changed += 1
         trusted = set(settings.get("trusted_ips", []))
         cust_ips = online.get(cust["id"], set()) - trusted
@@ -1038,10 +1051,13 @@ class Handler(BaseHTTPRequestHandler):
         return bool(user and user.get("role") == "admin")
 
     def authed(self):
-        for part in self.headers.get("Cookie", "").split(";"):
-            if part.strip().startswith("session="):
-                return part.strip()[8:] in SESSIONS
-        return False
+        user = self.session_user()
+        if not user:
+            return False
+        if user.get("role") == "reseller":
+            return any(r["username"] == user["username"]
+                       for r in load_data().get("resellers", []))
+        return True
 
 
     def api_token_ok(self):
@@ -1066,6 +1082,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def redirect(self, path="/"):
+        secret = load_settings().get("panel_path", "").strip("/")
+        if secret and path.startswith("/") and \
+                not path.startswith("/" + secret):
+            path = "/" + secret + path
         self.send_response(302)
         self.send_header("Location", path)
         self.end_headers()
@@ -1109,7 +1129,7 @@ class Handler(BaseHTTPRequestHandler):
               <div class="px-2 md:px-8 py-14">
                 <svg viewBox="0 0 240 240" style="width:110px;height:110px;display:block;margin-bottom:18px"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0047e0"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#002a80"/></linearGradient></defs><path d="M52 62 L84 30 L96 78 L76 128 L48 104 Z" fill="url(#lg2)"/><path d="M188 62 L156 30 L144 78 L164 128 L192 104 Z" fill="url(#lg2)"/><path d="M120 14 L162 58 L148 132 L120 176 L92 132 L78 58 Z" fill="url(#lg1)"/><path d="M120 14 L162 58 L120 84 L78 58 Z" fill="#a5ddff" opacity=".55"/><path d="M96 92 l16 -7 -3 12 z" fill="#04070f"/><path d="M144 92 l-16 -7 3 12 z" fill="#04070f"/><path d="M120 176 v18 M120 194 l-11 13 M120 194 l11 13" stroke="#5ac8fa" stroke-width="7" stroke-linecap="round" fill="none"/></svg><h2 class="text-[42px] font-extrabold tracking-tight">Hydra<span style="color:#5ac8fa">W</span></h2>
                 <p class="text-zinc-500 text-sm mt-2 mb-8">Sign in to manage your customers.</p>
-                <form method="post" action="/login" class="space-y-4 max-w-sm">
+                <form method="post" action="" class="space-y-4 max-w-sm">
                   <div><label class="text-xs text-zinc-400 font-semibold">Username</label>
                   <input name="username" required placeholder="admin" autocomplete="username"
                     class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3.5 text-sm"></div>
@@ -1258,6 +1278,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authed():
             self.redirect("/login")
             return
+        if path in ("/export.csv", "/backup.json") and not self.is_admin():
+            self.send_html("Admin only", 403)
+            return
         if path == "/export.csv":
             data = load_data()
             counters = read_counters()
@@ -1300,9 +1323,13 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if path.startswith("/profile/"):
-            cid = int(path.split("/")[2])
+            cid = int(path.split("/")[2]) if path.split("/")[2].isdigit() else -1
             cust = next((c for c in load_data()["customers"]
                          if c["id"] == cid), None)
+            if cust and not self.is_admin() and \
+                    cust.get("owner", "admin") != \
+                    (self.session_user() or {}).get("username"):
+                cust = None
             if cust:
                 export_profile(cust)
             if cust and cust.get("profile") and os.path.exists(cust["profile"]):
@@ -1402,7 +1429,8 @@ class Handler(BaseHTTPRequestHandler):
                 "history": load_json(HISTORY_FILE, []),
                 "log": data.get("log", []),
                 "settings": {k: v for k, v in load_settings().items()
-                             if k != "password_hash"},
+                             if k != "password_hash"}
+                if self.is_admin() else {},
                 "user": self.session_user(),
                 "nodes": [{"name": n["name"], "url": n["url"]}
                           for n in data.get("nodes", [])]
@@ -1432,7 +1460,7 @@ class Handler(BaseHTTPRequestHandler):
                           "/locations/", "/resellers/", "/nodes/",
                           "/profile/", "/export.csv", "/backup.json",
                           "/logout", "/test-telegram", "/restart-hydra",
-                          "/restore", "/sub/", "/status/"):
+                          "/restore", "/sub/", "/status/", "/update/"):
                 text = text.replace(f"'{route}", f"'/{secret}{route}")
                 text = text.replace(f'"{route}', f'"/{secret}{route}')
                 text = text.replace(f"`{route}", f"`/{secret}{route}")
@@ -1477,9 +1505,9 @@ class Handler(BaseHTTPRequestHandler):
                              if l in configured] or None
                 cust, errors = create_customer(
                     get("name") or "Customer",
-                    int(get("cap_gb") or 50), int(get("days") or 30),
+                    safe_int(get("cap_gb"), 50, 1, 100000), safe_int(get("days"), 30, 1, 3650),
                     get("note"), locations,
-                    int(get("ip_limit") or 0), int(get("rate_mbps") or 0),
+                    safe_int(get("ip_limit"), 0, 0, 10000), safe_int(get("rate_mbps"), 0, 0, 10000),
                     "api", get("tag").strip(), get("telegram_chat").strip(),
                     get("auto_renew") == "1", get("start_on_first") == "1")
                 profile = ""
@@ -1493,12 +1521,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             data = load_data()
             cust = next((c for c in data["customers"]
-                         if c["id"] == int(get("id") or 0)), None)
+                         if c["id"] == safe_int(get("id"), 0)), None)
             if not cust:
                 self.send_json({"error": "not found"}, 404)
                 return
             if path == "/api/v1/extend":
-                cust["expiry"] += int(get("days") or 30) * 86400
+                cust["expiry"] += safe_int(get("days"), 30, 1, 3650) * 86400
                 if not cust["enabled"]:
                     set_enabled(cust, True)
             elif path == "/api/v1/disable":
@@ -1539,10 +1567,13 @@ class Handler(BaseHTTPRequestHandler):
                 SESSIONS[token] = {"username": username, "role": role}
                 telegram_notify(f"🔐 HydraW login: {username} "
                                 f"({role}) from {ip_addr}")
+                secret = load_settings().get("panel_path", "").strip("/")
                 self.send_response(302)
-                self.send_header("Location", "/")
-                self.send_header("Set-Cookie",
-                                 f"session={token}; HttpOnly; Path=/")
+                self.send_header("Location",
+                                 "/" + secret + "/" if secret else "/")
+                self.send_header(
+                    "Set-Cookie",
+                    f"session={token}; HttpOnly; SameSite=Lax; Path=/")
                 self.end_headers()
             else:
                 attempt["count"] += 1
@@ -1560,8 +1591,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/add":
             configured = [x["name"] for x in load_data()["locations"]]
             locations = [l for l in form.get("locations", [])
-                         if l in configured] or None
-            count = max(1, min(50, int(get("count") or 1)))
+                         if l in configured]
+            if not locations:
+                self.send_html("Select at least one location", 400)
+                return
+            count = safe_int(get("count"), 1, 1, 50)
             user = self.session_user() or {}
             owner = user.get("username", "admin")
             if user.get("role") == "reseller":
@@ -1574,12 +1608,15 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_html("Reseller customer quota exceeded", 403)
                     return
                 total_cap = sum(c["cap_gb"] for c in mine) + \
-                    count * int(get("cap_gb") or 50)
+                    count * safe_int(get("cap_gb"), 50, 1, 100000)
                 if total_cap > reseller.get("quota_gb", 0):
                     self.send_html("Reseller volume quota exceeded", 403)
                     return
             errors = []
             node_name = get("node")
+            if node_name and node_name != "local" and not self.is_admin():
+                self.send_html("Admin only", 403)
+                return
             if node_name and node_name != "local":
                 node = next((n for n in load_data().get("nodes", [])
                              if n["name"] == node_name), None)
@@ -1612,9 +1649,9 @@ class Handler(BaseHTTPRequestHandler):
             for i in range(count):
                 name = get("name") if count == 1 else f"{get('name')} {i + 1}"
                 cust, errs = create_customer(
-                    name, int(get("cap_gb") or 50),
-                    int(get("days") or 30), get("note"), locations,
-                    int(get("ip_limit") or 0), int(get("rate_mbps") or 0),
+                    name, safe_int(get("cap_gb"), 50, 1, 100000),
+                    safe_int(get("days"), 30, 1, 3650), get("note"), locations,
+                    safe_int(get("ip_limit"), 0, 0, 10000), safe_int(get("rate_mbps"), 0, 0, 10000),
                     owner, get("tag").strip(),
                     get("telegram_chat").strip(),
                     get("auto_renew") == "1",
@@ -1689,9 +1726,9 @@ class Handler(BaseHTTPRequestHandler):
                 if key in form:
                     settings[key] = get(key)
             if get("alert_pct"):
-                settings["alert_pct"] = int(get("alert_pct"))
+                settings["alert_pct"] = safe_int(get("alert_pct"), 80, 1, 100)
             if get("expiry_days") != "":
-                settings["expiry_days"] = int(get("expiry_days"))
+                settings["expiry_days"] = safe_int(get("expiry_days"), 3, 0, 365)
             for key in ("brand_name", "brand_color", "panel_path",
                         "api_token", "ip_limit_mode", "update_url"):
                 if key in form:
@@ -1765,8 +1802,8 @@ class Handler(BaseHTTPRequestHandler):
                         "username": username,
                         "password_hash": hashlib.sha256(
                             get("password").encode()).hexdigest(),
-                        "quota_customers": int(get("quota_customers") or 10),
-                        "quota_gb": int(get("quota_gb") or 500)})
+                        "quota_customers": safe_int(get("quota_customers"), 10, 0, 100000),
+                        "quota_gb": safe_int(get("quota_gb"), 500, 0, 1000000)})
                     log_event(data, f"Reseller added: {username}")
             else:
                 username = get("username").strip()
@@ -1781,7 +1818,7 @@ class Handler(BaseHTTPRequestHandler):
             data = load_data()
             if path == "/locations/add":
                 name = get("name").strip()
-                port = int(get("port") or 0)
+                port = safe_int(get("port"), 0, 0, 65535)
                 if name and name not in [x["name"]
                                          for x in data["locations"]]:
                     data["locations"].append({"name": name, "port": port})
@@ -1840,7 +1877,7 @@ class Handler(BaseHTTPRequestHandler):
             self.redirect("/")
             return
         data = load_data()
-        cid = int(get("id") or 0)
+        cid = safe_int(get("id"), 0)
         cust = next((c for c in data["customers"] if c["id"] == cid), None)
         user = self.session_user() or {}
         if cust and user.get("role") != "admin" and \
@@ -1859,7 +1896,7 @@ class Handler(BaseHTTPRequestHandler):
                                      if c["id"] != cid]
                 log_event(data, f"Customer deleted: {cust['name']}")
             elif path == "/extend":
-                cust["expiry"] += int(get("days") or 30) * 86400
+                cust["expiry"] += safe_int(get("days"), 30, 1, 3650) * 86400
                 if not cust["enabled"]:
                     set_enabled(cust, True)
                 log_event(data, f"{cust['name']} extended")
@@ -1868,7 +1905,18 @@ class Handler(BaseHTTPRequestHandler):
                 log_event(data, f"Usage reset for {cust['name']}")
             elif path == "/edit":
                 cust["name"] = get("name") or cust["name"]
-                cust["cap_gb"] = int(get("cap_gb") or cust["cap_gb"])
+                new_cap = safe_int(get("cap_gb"), cust["cap_gb"], 1, 100000)
+                if user.get("role") == "reseller":
+                    reseller = next((r for r in data.get("resellers", [])
+                                     if r["username"] == user["username"]),
+                                    {})
+                    others = sum(c["cap_gb"] for c in data["customers"]
+                                 if c.get("owner") == user["username"]
+                                 and c["id"] != cid)
+                    if others + new_cap > reseller.get("quota_gb", 0):
+                        self.send_html("Reseller volume quota exceeded", 403)
+                        return
+                cust["cap_gb"] = new_cap
                 cust["note"] = get("note")
                 if "tag" in form:
                     cust["tag"] = get("tag").strip()
@@ -1889,6 +1937,7 @@ if __name__ == "__main__":
                         cust.get("rate_mbps", 0))
     def _enforcer():
         last_backup_day = ""
+        last_update_check_day = ""
         while True:
             time.sleep(60)
             try:
@@ -1899,7 +1948,8 @@ if __name__ == "__main__":
                 today = time.strftime("%Y-%m-%d")
                 update_url = (settings.get("update_url", "").strip() or
                               "https://raw.githubusercontent.com/Abolfazljy/hydraw/main/version.json")
-                if update_url and today != last_backup_day:
+                if update_url and today != last_update_check_day:
+                    last_update_check_day = today
                     try:
                         req = urllib.request.Request(
                             update_url,
