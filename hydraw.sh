@@ -40,14 +40,14 @@ show_status() {
 view_settings() {
   IP=$(curl -4 -s ifconfig.me)
   echo "Panel URL : http://$IP:$(panel_port)/$(get_setting panel_path)"
-  echo "Username  : $(get_setting panel_username)"
+  echo "Username  : $(get_setting admin_username)"
   echo "Domain    : $(get_setting domain)"
   show_status
 }
 reset_user() {
   read -rp "New username [admin]: " u; u=${u:-admin}
   read -rsp "New password: " p; echo
-  set_setting panel_username "$u"
+  set_setting admin_username "$u"
   python3 -c "
 import hashlib,json
 p='$DIR/settings.json'
