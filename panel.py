@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.14"
+PANEL_VERSION = "13.15"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1515,6 +1515,30 @@ class Handler(BaseHTTPRequestHandler):
             form = parse_qs(self.rfile.read(length).decode(),
                              keep_blank_values=True)
         get = lambda k: form.get(k, [""])[0]
+        if path == "/report-bug":
+            user = self.session_user() or {}
+            ticket = {"t": int(time.time()),
+                      "from": get("name")[:80] or
+                      user.get("username", "guest"),
+                      "area": get("area")[:40],
+                      "message": get("message")[:1500]}
+            if not ticket["message"]:
+                self.send_json({"error": "empty"}, 400)
+                return
+            tickets_path = os.path.join(BASE_DIR, "tickets.json")
+            try:
+                tickets = json.load(open(tickets_path))
+            except Exception:
+                tickets = []
+            tickets.append(ticket)
+            save_json(tickets_path, tickets[-200:])
+            telegram_notify(
+                f"🐞 HydraW bug report\nFrom: {ticket['from']}\n"
+                f"Area: {ticket['area']}\n{ticket['message']}")
+            log_event(f"Bug report from {ticket['from']}: "
+                      f"{ticket['area']}")
+            self.send_json({"ok": True})
+            return
         if path.startswith("/api/v1/"):
             if not self.api_token_ok():
                 self.send_json({"error": "unauthorized"}, 401)
