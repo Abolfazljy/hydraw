@@ -27,6 +27,10 @@ if [ -z "$CF_ZONE_ID" ]; then
   read -rp "Cloudflare Zone ID (domain Overview page, right side): " CF_ZONE_ID
 fi
 export CF_Zone_ID="$CF_ZONE_ID"
+# Drop stale saved Cloudflare values so acme.sh uses the ones just given
+if [ -f "$HOME/.acme.sh/account.conf" ]; then
+  sed -i '/SAVED_CF_/d' "$HOME/.acme.sh/account.conf"
+fi
 
 PANEL_PORT=$(grep -o 'PANEL_PORT=[0-9]*' \
   /etc/systemd/system/hydra-panel.service 2>/dev/null | cut -d= -f2)
