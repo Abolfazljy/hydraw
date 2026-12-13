@@ -482,7 +482,7 @@ function renderLocations(c){
   const cards = DATA.location_configs.map((x,i)=>`
     <div class="rise bg-card/90 border border-line rounded-[20px] p-5 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,87,255,.16)] transition duration-300" style="animation-delay:${i*50}ms">
       <div class="flex items-start justify-between">
-        <div class="text-3xl">${flagBadge(x.name)}</div>
+        <div class="text-3xl">${flagImg(x.cc || CODES[x.name])}</div>
         <button data-name="${esc(x.name)}" onclick="if(confirm('Remove this location?'))act('/locations/delete',{name:this.dataset.name},'Location removed')"
           class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition px-3 py-1.5 rounded-full text-xs font-semibold">Remove</button>
       </div>
