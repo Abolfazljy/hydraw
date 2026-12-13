@@ -433,7 +433,7 @@ function renderLocations(c){
   c.innerHTML = header('Locations','Choose which servers this panel offers — customers only get these',
     `<button onclick="act('/locations/sync',{},'Locations synced from Hydra')"
       class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-5 py-2.5 text-sm font-semibold">Sync from Hydra</button>`) + `
-  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-7">
+  <div class="rise relative z-30 bg-card/90 border border-line rounded-[22px] p-6 mt-7">
     <h3 class="font-bold text-[17px] mb-1">Add location</h3>
     <p class="text-zinc-500 text-sm mb-4">Picked from Windscribe's live server list, so names are always exact.
     Port is your own entry port for it, if you mapped one.</p>
@@ -447,7 +447,7 @@ function renderLocations(c){
           class="w-full bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm text-left flex items-center gap-2.5">
           <span id="loc-btn-label" class="flex-1 truncate">Loading online server list…</span>
           <span class="text-zinc-500">▾</span></button>
-        <div id="loc-list" class="hidden absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-[380px] overflow-auto rounded-[18px] border border-line bg-card shadow-[0_24px_60px_rgba(0,0,0,.45)] p-1.5"></div>
+        <div id="loc-list" class="hidden absolute left-0 right-0 top-[calc(100%+8px)] z-50 max-h-[380px] overflow-auto rounded-[18px] border border-line bg-card shadow-[0_24px_60px_rgba(0,0,0,.45)] p-1.5"></div>
       </div>
       <input name="port" type="number" min="0" max="65535" placeholder="Your UDP port"
         class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm w-44">
