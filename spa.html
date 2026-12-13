@@ -821,6 +821,7 @@ function renderSettings(c){
         ${field('Brand name (customer pages)',`<input name="brand_name" value="${esc(s.brand_name||'')}" placeholder="Bunny Shop" class="${inputCls}">`)}
         ${field('Brand color',`<input name="brand_color" type="color" value="${esc(s.brand_color||'#0066ff')}" class="${inputCls}">`)}
         ${field('API token (sales bot / nodes)',`<input name="api_token" value="${esc(s.api_token||'')}" placeholder="Long random token" class="${inputCls}">`)}
+        ${field('Subscription domain (separate from panel)',`<input name="sub_domain" value="${esc(s.sub_domain||'')}" placeholder="sub.example.com" class="${inputCls}">`)}
         ${field('Secret panel path',`<input name="panel_path" value="${esc(s.panel_path||'')}" placeholder="e.g. x7k2p9 (empty = off)" class="${inputCls}">`)}
         ${field('Trusted IPs (exempt from IP limit)',`<input name="trusted_ips" value="${esc((s.trusted_ips||[]).join(' '))}" placeholder="1.2.3.4 5.6.7.8" class="${inputCls}">`)}
         ${field('IP limit mode',`<select name="ip_limit_mode" class="${inputCls}">
@@ -955,7 +956,10 @@ function restoreBackup(ev){
   return false;
 }
 function copySub(token){
-  navigator.clipboard.writeText(location.origin + '/status/' + token);
+  const sub = (DATA.settings||{}).sub_domain;
+  const base = sub ? 'https://' + sub.replace(/^https?:\/\//,'').replace(/\/$/,'')
+                   : location.origin;
+  navigator.clipboard.writeText(base + '/status/' + token);
   toast('Subscription link copied');
 }
 function openModal(){
