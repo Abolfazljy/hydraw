@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.37"
+PANEL_VERSION = "13.38"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -281,6 +281,8 @@ def ensure_accounting():
     run(["nft", "add", "table", "inet", "accounting"])
     run(["nft", "add", "chain", "inet", "accounting", "input",
          "{ type filter hook prerouting priority -150; }"])
+    run(["nft", "add", "chain", "inet", "accounting", "output",
+         "{ type filter hook postrouting priority 150; }"])
 
 
 def _chain_rules():
@@ -317,11 +319,19 @@ def add_counter(cust_id, location, port, rate_mbps=0):
     ensure_accounting()
     name = counter_name(cust_id, location)
     existing = [r for r in _chain_rules() if _rule_port(r) == port]
-    if existing:
-        return  # rules already in place; avoid duplicate counting
-    run(["nft", "add", "counter", "inet", "accounting", name])
-    run(["nft", "add", "rule", "inet", "accounting", "input",
-         "udp", "dport", str(port), "counter", "name", name])
+    if not existing:
+        run(["nft", "add", "counter", "inet", "accounting", name])
+        run(["nft", "add", "rule", "inet", "accounting", "input",
+             "udp", "dport", str(port), "counter", "name", name])
+    # Outbound direction: replies leave from the customer port.
+    # Without this only the handshake/upload side is counted.
+    out_name = name + "_out"
+    rc, out = run(["nft", "-j", "list", "chain", "inet", "accounting",
+                   "output"])
+    if f'"sport"' not in out or str(port) not in out:
+        run(["nft", "add", "counter", "inet", "accounting", out_name])
+        run(["nft", "add", "rule", "inet", "accounting", "output",
+             "udp", "sport", str(port), "counter", "name", out_name])
     if rate_mbps:
         kbps = int(rate_mbps * 125)  # Mbps -> KB/s approx
         run(["nft", "add", "rule", "inet", "accounting", "input",
@@ -364,8 +374,11 @@ def read_counters():
 
 
 def current_counter(cust, counters):
-    return sum(counters.get(counter_name(cust["id"], e["location"]), 0)
-               for e in cust_entries(cust))
+    total = 0
+    for e in cust_entries(cust):
+        name = counter_name(cust["id"], e["location"])
+        total += counters.get(name, 0) + counters.get(name + "_out", 0)
+    return total
 
 
 def customer_usage(cust, counters):
@@ -615,6 +628,8 @@ def enforce_limits():
     settings = load_settings()
     changed = disabled = 0
     for cust in data["customers"]:
+        for entry in cust_entries(cust):
+            add_counter(cust["id"], entry["location"], entry["port"])
         current = current_counter(cust, counters)
         last = cust.get("last_counter", 0)
         if current < last:
