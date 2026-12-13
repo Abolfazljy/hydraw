@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.42"
+PANEL_VERSION = "13.43"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -391,7 +391,11 @@ def _usage_debug(data):
     _, acct = run(["sysctl", "-n", "net.netfilter.nf_conntrack_acct"])
     _, counters_out = run(["nft", "list", "counters", "table", "inet",
                            "accounting"])
+    _, ruleset = run(["nft", "list", "ruleset"])
+    offload = [ln.strip() for ln in ruleset.splitlines()
+               if "offload" in ln or "flowtable" in ln]
     return ("customer ports: " + str(ports) +
+            "\noffload rules:\n" + ("\n".join(offload) or "(none)") +
             "\nnf_conntrack_acct: " + acct +
             "\n\nconntrack flows:\n" + ("\n".join(lines) or "(none)") +
             "\n\nnft counters:\n" + counters_out)
