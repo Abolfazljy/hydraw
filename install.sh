@@ -107,7 +107,14 @@ if [ "$FIREWALL_ANS" = "y" ] || [ "$FIREWALL_ANS" = "Y" ]; then
 fi
 
 if [ -n "$PANEL_DOMAIN" ]; then
-  bash setup-https.sh "$PANEL_DOMAIN" || echo "HTTPS setup failed; run: hydraw -> 18"
+  read -rp "Behind Cloudflare (orange cloud)? [y/N] " CF_ANS
+  if [ "$CF_ANS" = "y" ] || [ "$CF_ANS" = "Y" ]; then
+    bash setup-cloudflare.sh "$PANEL_DOMAIN" \
+      || echo "Cloudflare HTTPS failed; run: hydraw -> 24"
+  else
+    bash setup-https.sh "$PANEL_DOMAIN" \
+      || echo "HTTPS setup failed; run: hydraw -> 18"
+  fi
 fi
 
 echo "0 * * * * root /usr/bin/python3 $INSTALL_DIR/check_caps.py >> /var/log/hydra-caps.log 2>&1" \
