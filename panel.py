@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.33"
+PANEL_VERSION = "13.34"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -159,13 +159,24 @@ def windscribe_locations():
     if time.time() - _serverlist_cache["t"] < 3600 and \
             _serverlist_cache["data"]:
         return _serverlist_cache["data"]
-    try:
+    def fetch(url):
         req = urllib.request.Request(
-            SERVERLIST_URL, headers={"User-Agent": "hydra-panel"})
+            url, headers={"User-Agent": "hydra-panel"})
         with urllib.request.urlopen(req, timeout=15) as resp:
-            payload = json.loads(resp.read().decode())
+            return json.loads(resp.read().decode())
+    try:
+        payload = fetch(SERVERLIST_URL)
+        # The free list omits load for Pro groups; the Pro list has
+        # load for nearly all but marks everything Pro. Merge both:
+        # free list decides the Pro/Free tag, Pro list supplies load.
+        pro_payload = fetch(SERVERLIST_URL.replace("/0/1", "/1/1"))
     except Exception:
         return _serverlist_cache["data"]
+    health_by_id = {}
+    for region in pro_payload.get("data", []):
+        for group in region.get("groups", []):
+            if group.get("health") is not None:
+                health_by_id[group.get("id")] = group["health"]
     best = {}
     for region in payload.get("data", []):
         if region.get("status") != 1:
@@ -179,7 +190,8 @@ def windscribe_locations():
                      "region": region.get("name", ""),
                      "pro": bool(group.get("pro")),
                      "endpoint": group.get("wg_endpoint", ""),
-                     "health": group.get("health", 0)}
+                     "health": group.get("health") if group.get("health")
+                     is not None else health_by_id.get(group.get("id"), 0)}
             if city not in best or (best[city]["pro"] and
                                     not entry["pro"]) or \
                     (best[city]["pro"] == entry["pro"] and
