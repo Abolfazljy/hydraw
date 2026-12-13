@@ -46,6 +46,8 @@ tailwind.config = { theme: { extend: {
   html[data-theme="light"] .statcard{background:#ffffff!important;border-color:#e3e7f0!important;color:#111318!important;box-shadow:0 6px 24px rgba(15,35,90,.06)}
   html[data-theme="light"] .statcard .text-zinc-500{color:#6b7280!important}
   html[data-theme="light"] pre{color:#a5ddff!important}
+  html[data-theme="light"] .gauge-hole{background:#ffffff!important}
+  html[data-theme="light"] .gauge-ring{background:conic-gradient(var(--gc) var(--gp),#e3e7f0 0)!important}
   html[data-theme="light"] .hover\:bg-zinc-700:hover{background:#dde4f2!important}
   html[data-theme="light"] .navbtn:not(.active):hover{background:#e8edf7!important;color:#111318!important}
   html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea{background:#fff!important;border-color:#d7dde9!important;color:#111318!important}
@@ -571,9 +573,9 @@ function addReseller(ev){
 function gauge(pct,label,foot,delay){
   const color = pct>85 ? '#ff3b30' : '#0a84ff';
   return `<div class="rise bg-card/90 border border-line rounded-[22px] p-5 text-center hover:-translate-y-1 transition duration-300" style="animation-delay:${delay}ms">
-    <div class="w-[118px] h-[118px] rounded-full mx-auto flex items-center justify-center relative"
-      style="background:conic-gradient(${color} ${pct*3.6}deg,#1c1c1e 0)">
-      <div class="absolute inset-[11px] rounded-full bg-[#0a0a0c]"></div>
+    <div class="gauge-ring w-[118px] h-[118px] rounded-full mx-auto flex items-center justify-center relative"
+      style="--gc:${color};--gp:${pct*3.6}deg;background:conic-gradient(${color} ${pct*3.6}deg,#1c1c1e 0)">
+      <div class="gauge-hole absolute inset-[11px] rounded-full bg-[#0a0a0c]"></div>
       <b class="relative text-[23px] font-extrabold">${pct}%</b></div>
     <div class="text-zinc-500 text-[13px] font-semibold mt-3">${label}</div>
     <div class="text-zinc-500 text-xs mt-0.5">${foot}</div></div>`;
