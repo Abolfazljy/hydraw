@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.51"
+PANEL_VERSION = "13.52"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1749,7 +1749,7 @@ class Handler(BaseHTTPRequestHandler):
                              if l in configured] or None
                 cust, errors = create_customer(
                     get("name") or "Customer",
-                    safe_int(get("cap_gb"), 50, 1, 100000), safe_int(get("days"), 30, 1, 3650),
+                    safe_float(get("cap_gb"), 50, 0.01, 100000), safe_int(get("days"), 30, 1, 3650),
                     get("note"), locations,
                     safe_int(get("ip_limit"), 0, 0, 10000), safe_int(get("rate_mbps"), 0, 0, 10000),
                     "api", get("tag").strip(), get("telegram_chat").strip(),
@@ -1852,7 +1852,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_html("Reseller customer quota exceeded", 403)
                     return
                 total_cap = sum(c["cap_gb"] for c in mine) + \
-                    count * safe_int(get("cap_gb"), 50, 1, 100000)
+                    count * safe_float(get("cap_gb"), 50, 0.01, 100000)
                 if total_cap > reseller.get("quota_gb", 0):
                     self.send_html("Reseller volume quota exceeded", 403)
                     return
@@ -1893,7 +1893,7 @@ class Handler(BaseHTTPRequestHandler):
             for i in range(count):
                 name = get("name") if count == 1 else f"{get('name')} {i + 1}"
                 cust, errs = create_customer(
-                    name, safe_int(get("cap_gb"), 50, 1, 100000),
+                    name, safe_float(get("cap_gb"), 50, 0.01, 100000),
                     safe_int(get("days"), 30, 1, 3650), get("note"), locations,
                     safe_int(get("ip_limit"), 0, 0, 10000), safe_int(get("rate_mbps"), 0, 0, 10000),
                     owner, get("tag").strip(),
@@ -2177,7 +2177,7 @@ class Handler(BaseHTTPRequestHandler):
                 log_event(data, f"Usage reset for {cust['name']}")
             elif path == "/edit":
                 cust["name"] = get("name") or cust["name"]
-                new_cap = safe_int(get("cap_gb"), cust["cap_gb"], 1, 100000)
+                new_cap = safe_float(get("cap_gb"), cust["cap_gb"], 0.01, 100000)
                 if user.get("role") == "reseller":
                     reseller = next((r for r in data.get("resellers", [])
                                      if r["username"] == user["username"]),
