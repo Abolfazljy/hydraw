@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.21"
+PANEL_VERSION = "13.22"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -146,7 +146,7 @@ def password_ok(candidate):
     return bool(PASSWORD) and hmac.compare_digest(candidate, PASSWORD)
 
 
-SERVERLIST_URL = "https://assets.windscribe.com/serverlist/mob-v2/1/1"
+SERVERLIST_URL = "https://assets.windscribe.com/serverlist/mob-v2/0/1"
 _serverlist_cache = {"t": 0, "data": []}
 
 
@@ -180,7 +180,10 @@ def windscribe_locations():
                      "pro": bool(group.get("pro")),
                      "endpoint": group.get("wg_endpoint", ""),
                      "health": group.get("health", 0)}
-            if city not in best or entry["health"] < best[city]["health"]:
+            if city not in best or (best[city]["pro"] and
+                                    not entry["pro"]) or \
+                    (best[city]["pro"] == entry["pro"] and
+                     entry["health"] < best[city]["health"]):
                 best[city] = entry
     result = sorted(best.values(), key=lambda x: (x["country_code"],
                                                    x["name"]))
