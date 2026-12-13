@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.44"
+PANEL_VERSION = "13.45"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -695,8 +695,31 @@ def _ip_excess_sustained(cust, cust_ips, grace=300):
     return now - since >= grace
 
 
+def disable_flow_offload():
+    """Remove Hydra's flow-offload rule so traffic stays countable.
+
+    Offloaded flows bypass nft counters and freeze conntrack byte
+    accounting after the first packets.
+    """
+    rc, out = run(["nft", "-j", "list", "ruleset"])
+    if rc != 0:
+        return
+    try:
+        items = json.loads(out).get("nftables", [])
+    except Exception:
+        return
+    for item in items:
+        rule = item.get("rule")
+        if not rule:
+            continue
+        if "flow" in json.dumps(rule) and "offload" in json.dumps(rule):
+            run(["nft", "delete", "rule", rule["family"], rule["table"],
+                 rule["chain"], "handle", str(rule["handle"])])
+
+
 def enforce_limits():
     """Cap / expiry / IP-limit enforcement + alerts. Returns #disabled."""
+    disable_flow_offload()
     data = load_data()
     counters = read_counters()
     ct_bytes = conntrack_bytes(data["customers"])
