@@ -182,11 +182,7 @@ show_menu() {
           1) read -rp "Panel domain (e.g. panel.example.com): " d
              [ -n "$d" ] && bash "$DIR/setup-cloudflare.sh" "$d" ;;
           2) read -rp "Subscription domain (e.g. link.example.com): " sd
-             cur=$(python3 -c "import json;print(json.load(open('$DIR/settings.json')).get('domain',''))" 2>/dev/null)
-             if [ -z "$cur" ]; then
-               read -rp "Panel domain (already set, e.g. panel.example.com): " cur
-             fi
-             [ -n "$sd" ] && [ -n "$cur" ] && bash "$DIR/setup-cloudflare.sh" "$cur" "$sd" ;;
+             [ -n "$sd" ] && bash "$DIR/setup-cloudflare.sh" --sub-only "$sd" ;;
           3) read -rp "Panel domain (e.g. panel.example.com): " d
              read -rp "Subscription domain (e.g. link.example.com): " sd
              [ -n "$d" ] && bash "$DIR/setup-cloudflare.sh" "$d" "$sd" ;;
