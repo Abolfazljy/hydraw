@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.20"
+PANEL_VERSION = "13.21"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1453,6 +1453,9 @@ class Handler(BaseHTTPRequestHandler):
                 "inbounds": inbounds, "stats": server_stats(),
                 "history": load_json(HISTORY_FILE, []),
                 "log": data.get("log", []),
+                "tickets": (load_json(os.path.join(
+                    BASE_DIR, "tickets.json"), [])
+                    if self.is_admin() else []),
                 "settings": {k: v for k, v in load_settings().items()
                              if k != "password_hash"}
                 if self.is_admin() else {},
@@ -1520,6 +1523,18 @@ class Handler(BaseHTTPRequestHandler):
             form = parse_qs(self.rfile.read(length).decode(),
                              keep_blank_values=True)
         get = lambda k: form.get(k, [""])[0]
+        if path == "/tickets/delete":
+            if not self.is_admin():
+                self.send_json({"error": "admin only"}, 403)
+                return
+            tickets_path = os.path.join(BASE_DIR, "tickets.json")
+            tickets = load_json(tickets_path, [])
+            idx = safe_int(get("index"), -1, -1, 100000)
+            if 0 <= idx < len(tickets):
+                tickets.pop(idx)
+                save_json(tickets_path, tickets)
+            self.send_json({"ok": True})
+            return
         if path == "/report-bug":
             user = self.session_user() or {}
             ticket = {"t": int(time.time()),
