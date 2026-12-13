@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.26"
+PANEL_VERSION = "13.27"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1800,7 +1800,8 @@ class Handler(BaseHTTPRequestHandler):
             if get("expiry_days") != "":
                 settings["expiry_days"] = safe_int(get("expiry_days"), 3, 0, 365)
             for key in ("brand_name", "brand_color", "panel_path",
-                        "api_token", "ip_limit_mode", "update_url"):
+                        "api_token", "ip_limit_mode", "update_url",
+                        "sub_domain"):
                 if key in form:
                     settings[key] = get(key).strip().strip("/")
             if "trusted_ips" in form:
