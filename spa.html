@@ -313,10 +313,14 @@ function customerRow(x){
         onclick="act('/toggle',{id:${x.id}},'${x.enabled?'Disabled':'Enabled'}')">${x.enabled?'Disable':'Enable'}</button>
       <button class="${btn} bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white"
         onclick="if(confirm('Delete this customer?'))act('/delete',{id:${x.id}},'Deleted')">Delete</button>
-      <details class="w-full"><summary class="text-zinc-500 text-xs cursor-pointer mt-1">QR &amp; edit</summary>
+      <details class="w-full"><summary class="text-zinc-500 text-xs cursor-pointer mt-1">Links &amp; edit</summary>
         <div class="flex gap-4 items-start mt-3 flex-wrap">
-          <img alt="QR" width="130" height="130" class="rounded-xl bg-white p-1.5"
-            src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(location.origin+'/sub/'+(x.token||''))}">
+          <div class="flex flex-col gap-2">
+            <button class="bg-zinc-800 hover:bg-zinc-700 rounded-full px-4 py-2 text-sm font-semibold"
+              onclick="copySub('${x.token||''}')">Copy subscription link</button>
+            <button class="bg-zinc-800 hover:bg-zinc-700 rounded-full px-4 py-2 text-sm font-semibold"
+              onclick="navigator.clipboard.writeText(location.origin+'/status/${x.token||''}');toast('Status link copied')">Copy status page link</button>
+          </div>
           <form onsubmit="return editCustomer(event,${x.id})" class="flex flex-col gap-2">
             <input name="name" value="${esc(x.name)}" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
             <input name="cap_gb" type="number" value="${x.cap_gb}" min="1" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
@@ -371,7 +375,7 @@ function renderUsers(c){
 
 function renderInbounds(c){
   const rows = DATA.inbounds.map((x,i)=>`<tr class="border-b border-zinc-900 last:border-0 hover:bg-white/[.02] transition rise" style="animation-delay:${i*50}ms">
-    <td class="py-4 px-3 font-bold text-sm">${FLAGS[x.location]||'🌐'} ${x.location}</td>
+    <td class="py-4 px-3 font-bold text-sm">${FLAGS[x.location]||'🌐'} ${esc(x.location)}</td>
     <td class="px-3 font-mono text-[13px]">UDP ${x.port}</td>
     <td class="px-3 text-sm text-zinc-400">WireGuard via Hydra</td>
     <td class="px-3 text-sm">${x.clients}</td>
@@ -379,7 +383,7 @@ function renderInbounds(c){
     <td class="px-3 font-bold text-sm">${fmt(x.traffic)}</td></tr>`).join('');
   const cards = DATA.inbounds.map((x,i)=>`<div class="rise bg-card/90 border border-line rounded-[20px] p-5 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,87,255,.16)] transition duration-300" style="animation-delay:${i*60}ms">
     <div class="text-3xl">${FLAGS[x.location]||'🌐'}</div>
-    <div class="font-bold mt-2">${x.location}</div>
+    <div class="font-bold mt-2">${esc(x.location)}</div>
     <div class="text-zinc-500 text-xs">Your port: UDP ${x.port}</div>
     <div class="text-xl font-extrabold mt-2.5">${fmt(x.traffic)}</div>
     <div class="text-zinc-500 text-xs">customer usage here</div></div>`).join('');
@@ -398,7 +402,7 @@ function renderLocations(c){
     <div class="rise bg-card/90 border border-line rounded-[20px] p-5 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,87,255,.16)] transition duration-300" style="animation-delay:${i*50}ms">
       <div class="flex items-start justify-between">
         <div class="text-3xl">${FLAGS[x.name]||'🌐'}</div>
-        <button onclick="if(confirm('Remove ${esc(x.name)} from panel locations?'))act('/locations/delete',{name:'${esc(x.name)}'},'Location removed')"
+        <button data-name="${esc(x.name)}" onclick="if(confirm('Remove this location?'))act('/locations/delete',{name:this.dataset.name},'Location removed')"
           class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition px-3 py-1.5 rounded-full text-xs font-semibold">Remove</button>
       </div>
       <div class="font-bold mt-2">${esc(x.name)}</div>
@@ -489,7 +493,7 @@ function renderResellers(c){
       <td class="py-4 px-3 font-bold text-sm">🤝 ${esc(r.username)}</td>
       <td class="px-3 text-sm">${mine.length} / ${r.quota_customers} customers</td>
       <td class="px-3 text-sm">${usedCap} / ${r.quota_gb} GB</td>
-      <td class="px-3"><button onclick="if(confirm('Remove reseller ${esc(r.username)}?'))act('/resellers/delete',{username:'${esc(r.username)}'},'Reseller removed')"
+      <td class="px-3"><button data-name="${esc(r.username)}" onclick="if(confirm('Remove this reseller?'))act('/resellers/delete',{username:this.dataset.name},'Reseller removed')"
         class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition px-3.5 py-1.5 rounded-full text-xs font-semibold">Remove</button></td></tr>`;
   }).join('') || '<tr><td colspan="4" class="text-center text-zinc-500 py-10">No resellers yet.</td></tr>';
   c.innerHTML = header('Resellers','Give sellers their own login with customer and volume quotas') + `
@@ -684,7 +688,7 @@ function renderSettings(c){
     <div class="mt-4 space-y-2">${(DATA.nodes||[]).map(n=>`
       <div class="flex justify-between items-center bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-3 text-sm">
         <span><b>${esc(n.name)}</b> <span class="text-zinc-500">${esc(n.url)}</span></span>
-        <button onclick="act('/nodes/delete',{name:'${esc(n.name)}'},'Node removed')"
+        <button data-name="${esc(n.name)}" onclick="act('/nodes/delete',{name:this.dataset.name},'Node removed')"
           class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition px-3.5 py-1.5 rounded-full text-xs font-semibold">Remove</button>
       </div>`).join('') || '<div class="text-zinc-500 text-sm">No nodes yet.</div>'}</div></div>
   <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4" style="animation-delay:150ms">
@@ -744,26 +748,27 @@ async function postForm(path, formData){
   return r;
 }
 async function act(path, fields, msg){
-  await postForm(path, fields);
+  const r = await postForm(path, fields);
+  if(!r.ok){ toast('Error: ' + (await r.text()).slice(0,120)); return; }
   toast(msg); await load();
 }
 function editCustomer(ev, id){
   ev.preventDefault();
   const fd = new FormData(ev.target); fd.append('id', id);
-  postForm('/edit', fd).then(async ()=>{ toast('Saved'); await load(); });
+  postForm('/edit', fd).then(async r=>{ if(!r.ok){ toast('Error: '+(await r.text()).slice(0,120)); return; } toast('Saved'); await load(); });
   return false;
 }
 function saveSettings(ev){
   ev.preventDefault();
   postForm('/settings', new FormData(ev.target))
-    .then(async ()=>{ toast('Settings saved'); await load(); });
+    .then(async r=>{ if(!r.ok){ toast('Error: '+(await r.text()).slice(0,120)); return; } toast('Settings saved'); await load(); });
   return false;
 }
 function restoreBackup(ev){
   ev.preventDefault();
   if(!confirm('Restore will replace current customers. Continue?')) return false;
   postForm('/restore', new FormData(ev.target))
-    .then(async ()=>{ toast('Backup restored'); await load(); });
+    .then(async r=>{ if(!r.ok){ toast('Error: '+(await r.text()).slice(0,120)); return; } toast('Backup restored'); await load(); });
   return false;
 }
 function copySub(token){
@@ -777,7 +782,7 @@ function openModal(){
       `<option value="${esc(n.name)}">${esc(n.name)} (node)</option>`).join('');
   document.getElementById('f-locations').innerHTML = DATA.locations.map(loc =>
     `<label class="bg-zinc-900 border border-zinc-800 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer hover:border-brand transition">
-     <input type="checkbox" name="locations" value="${loc}" checked class="accent-[#0a84ff]"> ${FLAGS[loc]||''} ${loc}</label>`).join('');
+     <input type="checkbox" name="locations" value="${esc(loc)}" checked class="accent-[#0a84ff]"> ${FLAGS[loc]||''} ${esc(loc)}</label>`).join('');
   const m = document.getElementById('modal');
   m.classList.remove('hidden'); m.classList.add('flex');
 }
