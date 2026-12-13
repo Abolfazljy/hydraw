@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.4"
+PANEL_VERSION = "13.5"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1134,7 +1134,7 @@ class Handler(BaseHTTPRequestHandler):
             online = online_ips(data["customers"])
             body = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>Hydra Server Status</title>
+            <title>HydraW Server Status</title>
             <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
             <script src="https://cdn.tailwindcss.com"></script>
             <style>body{{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#050507}}</style>
@@ -1182,17 +1182,39 @@ class Handler(BaseHTTPRequestHandler):
             cap = cust["cap_gb"] * 1024 ** 3
             pct = min(100, used * 100 // cap) if cap else 0
             days_left = max(0, (cust["expiry"] - int(time.time())) // 86400)
-            self.send_html(f"""<div style="max-width:520px;margin:8vh auto;padding:0 18px">
-            <div class="card hero"><div class="lbl">{html.escape(load_settings().get('brand_name','Hydra'))} subscription</div>
+            expiry_date = time.strftime(
+                "%Y-%m-%d", time.localtime(cust["expiry"]))
+            locs = cust.get("locations") or [x["name"] for x in
+                                             data["locations"]]
+            chips = "".join(
+                f'<span style="background:#0b1e3a;color:#7dd3fc;'
+                f'padding:5px 11px;border-radius:999px;font-size:12px;'
+                f'font-weight:600">{html.escape(x)}</span>' for x in locs)
+            self.send_html(f"""<div style="max-width:520px;margin:6vh auto;padding:0 18px">
+            <div style="text-align:center;margin-bottom:18px"><svg viewBox="0 0 240 240" style="width:64px;height:64px"><defs><linearGradient id="sm1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0047e0"/></linearGradient><linearGradient id="sm2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#002a80"/></linearGradient></defs><path d="M52 62 L84 30 L96 78 L76 128 L48 104 Z" fill="url(#sm2)"/><path d="M188 62 L156 30 L144 78 L164 128 L192 104 Z" fill="url(#sm2)"/><path d="M120 14 L162 58 L148 132 L120 176 L92 132 L78 58 Z" fill="url(#sm1)"/><path d="M120 14 L162 58 L120 84 L78 58 Z" fill="#a5ddff" opacity=".55"/><path d="M96 92 l16 -7 -3 12 z" fill="#04070f"/><path d="M144 92 l-16 -7 3 12 z" fill="#04070f"/><path d="M120 176 v18 M120 194 l-11 13 M120 194 l11 13" stroke="#5ac8fa" stroke-width="7" stroke-linecap="round" fill="none"/></svg>
+            <div style="font-size:26px;font-weight:800">Hydra<span style="color:#0a84ff">W</span></div>
+            <div class="muted" style="font-size:13px">{html.escape(load_settings().get('brand_name','HydraW'))} subscription</div></div>
+            <div class="card hero"><div class="lbl">Customer</div>
             <div class="num">{html.escape(cust['name'])}</div>
-            <div class="foot">{'Active' if cust['enabled'] else 'Disabled'} ·
-            {days_left} days left</div></div>
+            <div class="foot">{'🟢 Active' if cust['enabled'] else '🔴 Disabled'} ·
+            {days_left} days left · expires {expiry_date}</div></div>
             <div class="panel"><h3>Usage</h3>
             <b>{fmt_bytes(used)}</b> <span class="muted">of {cust['cap_gb']} GB · {pct}%</span>
             <div class="bar"><i class="{'hot' if pct > 85 else ''}" style="width:{pct}%"></i></div>
-            <p class="muted">Locations: {', '.join(cust.get('locations') or LOCATIONS)}</p>
-            <a href="/sub/{token}"><button style="width:100%;padding:14px">
-            Download profile</button></a></div></div>""")
+            <h3 style="margin-top:18px">Locations</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:7px">{chips}</div>
+            <a href="/sub/{token}"><button style="width:100%;padding:14px;margin-top:20px">
+            ⬇ Download Hydra profile</button></a>
+            <button style="width:100%;padding:14px;margin-top:10px;background:#0b1220;border:1px solid #1e293b;color:#e5e7eb"
+            onclick="navigator.clipboard.writeText(location.origin+'/sub/{token}');this.textContent='✅ Copied'">
+            Copy subscription link</button>
+            <p class="muted" style="font-size:13px;margin-top:16px">
+            Import the downloaded <b>hydra.json</b> in the Windscribe app
+            (Settings → Connection → Hydra), then connect.</p>
+            <p class="muted" style="font-size:11px;text-align:center;margin-top:22px">
+            HydraW by <a href="https://github.com/Abolfazljy/hydraw">Abolfazljy</a> ·
+            <a href="https://t.me/Ab0lfazlj">@Ab0lfazlj</a></p>
+            </div></div>""")
             return
         if path == "/api/v1/customers":
             if not self.api_token_ok():
