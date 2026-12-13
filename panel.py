@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.25"
+PANEL_VERSION = "13.26"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1235,7 +1235,7 @@ class Handler(BaseHTTPRequestHandler):
             <a href="/sub/{token}"><button style="width:100%;padding:14px;margin-top:20px">
             ⬇ Download Hydra profile</button></a>
             <button style="width:100%;padding:14px;margin-top:10px;background:#0b1220;border:1px solid #1e293b;color:#e5e7eb"
-            onclick="navigator.clipboard.writeText(location.origin+'/sub/{token}');this.textContent='✅ Copied'">
+            onclick="navigator.clipboard.writeText(location.href);this.textContent='✅ Copied'">
             Copy subscription link</button>
             <p class="muted" style="font-size:13px;margin-top:16px">
             Import the downloaded profile file in the Windscribe app
