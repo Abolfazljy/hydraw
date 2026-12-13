@@ -1,0 +1,9 @@
+# Runtime data — never commit: customers, Telegram token, TOTP secret,
+# API token, secret panel path all live in these files beside panel.py.
+data.json
+settings.json
+backup-*/
+*.zip
+__pycache__/
+# Generated logo drafts; keep only the final SVG marks in assets/logo/
+assets/media-generation-*
