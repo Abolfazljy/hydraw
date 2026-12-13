@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.15"
+PANEL_VERSION = "13.16"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1734,8 +1734,11 @@ class Handler(BaseHTTPRequestHandler):
                                400)
                 return
             try:
+                bust = url + ("&" if "?" in url else "?") + \
+                    "t=" + str(int(time.time()))
                 req = urllib.request.Request(
-                    url, headers={"User-Agent": "hydra-panel"})
+                    bust, headers={"User-Agent": "hydra-panel",
+                                   "Cache-Control": "no-cache"})
                 with urllib.request.urlopen(req, timeout=20) as resp:
                     info = json.loads(resp.read().decode())
                 if path == "/update/check":
