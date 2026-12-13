@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.52"
+PANEL_VERSION = "13.53"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1663,7 +1663,7 @@ class Handler(BaseHTTPRequestHandler):
         secret = load_settings().get("panel_path", "").strip("/")
         if secret:
             text = body.decode()
-            for route in ("/api/", "/add", "/edit", "/toggle", "/delete",
+            for route in ("/api/", "/add", "/edit", "/customer-edit", "/toggle", "/delete",
                           "/extend", "/reset", "/bulk", "/settings",
                           "/locations/", "/resellers/", "/nodes/",
                           "/profile/", "/export.csv", "/backup.json",
@@ -2175,7 +2175,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/reset":
                 reset_counters(cust)
                 log_event(data, f"Usage reset for {cust['name']}")
-            elif path == "/edit":
+            elif path in ("/edit", "/customer-edit"):
                 cust["name"] = get("name") or cust["name"]
                 new_cap = safe_float(get("cap_gb"), cust["cap_gb"], 0.01, 100000)
                 if user.get("role") == "reseller":
