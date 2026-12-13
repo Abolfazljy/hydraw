@@ -46,6 +46,15 @@ tailwind.config = { theme: { extend: {
     border-radius:99px;background:linear-gradient(#5ac8fa,#0a84ff);box-shadow:0 0 12px rgba(10,132,255,.8)}
   .navsec{font-size:10px;font-weight:800;letter-spacing:.18em;color:#5b5b63;
     padding:14px 14px 5px;text-transform:uppercase}
+  #sidebar.collapsed{width:86px!important;padding:20px 12px}
+  #sidebar.collapsed .navsec,#sidebar.collapsed .navbadge,
+  #sidebar.collapsed .navbtn span:not(.navic),
+  #sidebar.collapsed .brand-text,#sidebar.collapsed .side-meta,
+  #sidebar.collapsed .footbtn span{display:none!important}
+  #sidebar.collapsed .navbtn{justify-content:center;padding:8px}
+  #sidebar.collapsed .navbtn:hover{transform:none}
+  #sidebar.collapsed .foot-grid{grid-template-columns:1fr}
+  #sidebar.collapsed .bug-label{display:none}
   .footbtn{display:flex;align-items:center;justify-content:center;gap:6px;
     background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);
     border-radius:13px;padding:9px 6px;font-size:12.5px;font-weight:700;
@@ -104,26 +113,26 @@ tailwind.config = { theme: { extend: {
 
 <div id="app" class="relative z-10 flex min-h-screen">
   <!-- Sidebar -->
-  <aside class="hidden md:flex w-64 shrink-0 flex-col gap-1.5 p-5 border-r border-line glass sticky top-0 h-screen">
-    <div class="text-[21px] font-extrabold tracking-tight px-2 pb-5"><svg viewBox="0 0 240 240" style="width:34px;height:34px;vertical-align:-9px;margin-inline-end:8px"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0047e0"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#002a80"/></linearGradient></defs><path d="M52 62 L84 30 L96 78 L76 128 L48 104 Z" fill="url(#lg2)"/><path d="M188 62 L156 30 L144 78 L164 128 L192 104 Z" fill="url(#lg2)"/><path d="M120 14 L162 58 L148 132 L120 176 L92 132 L78 58 Z" fill="url(#lg1)"/><path d="M120 14 L162 58 L120 84 L78 58 Z" fill="#a5ddff" opacity=".55"/><path d="M96 92 l16 -7 -3 12 z" fill="#04070f"/><path d="M144 92 l-16 -7 3 12 z" fill="#04070f"/><path d="M120 176 v18 M120 194 l-11 13 M120 194 l11 13" stroke="#5ac8fa" stroke-width="7" stroke-linecap="round" fill="none"/></svg>Hydra<span class="text-brand">W</span></div>
+  <aside id="sidebar" class="hidden md:flex w-64 shrink-0 flex-col gap-1.5 p-5 border-r border-line glass sticky top-0 h-screen transition-all duration-300">
+    <div class="brand-row flex items-center text-[21px] font-extrabold tracking-tight px-2 pb-5"><span class="brand-text flex items-center"><svg viewBox="0 0 240 240" style="width:34px;height:34px;vertical-align:-9px;margin-inline-end:8px"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0047e0"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#002a80"/></linearGradient></defs><path d="M52 62 L84 30 L96 78 L76 128 L48 104 Z" fill="url(#lg2)"/><path d="M188 62 L156 30 L144 78 L164 128 L192 104 Z" fill="url(#lg2)"/><path d="M120 14 L162 58 L148 132 L120 176 L92 132 L78 58 Z" fill="url(#lg1)"/><path d="M120 14 L162 58 L120 84 L78 58 Z" fill="#a5ddff" opacity=".55"/><path d="M96 92 l16 -7 -3 12 z" fill="#04070f"/><path d="M144 92 l-16 -7 3 12 z" fill="#04070f"/><path d="M120 176 v18 M120 194 l-11 13 M120 194 l11 13" stroke="#5ac8fa" stroke-width="7" stroke-linecap="round" fill="none"/></svg>Hydra<span class="text-brand">W</span></span><button onclick="toggleSidebar()" title="Collapse menu" class="ml-auto w-8 h-8 rounded-[10px] bg-zinc-800/70 hover:bg-blue-500/20 hover:text-sky-400 transition text-sm shrink-0">⇤</button></div>
     <div id="nav" class="flex flex-col gap-1.5"></div>
     <div class="mt-auto rounded-[20px] p-4 border border-line glass">
       <div class="flex items-center gap-2.5">
         <span class="live-dot"></span>
-        <div class="min-w-0">
+        <div class="side-meta min-w-0">
           <div id="side-ip" class="font-bold text-[13px] font-mono truncate">—</div>
           <div id="side-uptime" class="text-zinc-500 text-[11px] truncate">—</div>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2 mt-3.5">
+      <div class="foot-grid grid grid-cols-2 gap-2 mt-3.5">
         <button onclick="toggleTheme()" class="theme-btn footbtn">☀️ Light</button>
         <a href="/logout" class="footbtn">⎋ Sign out</a>
       </div>
       <button onclick="openBugReport()"
         class="w-full mt-2 rounded-[13px] py-2.5 text-[13px] font-bold text-white transition hover:-translate-y-px"
         style="background:linear-gradient(90deg,#0a84ff,#7d3cff);box-shadow:0 8px 22px rgba(80,60,255,.35)">
-        🐞 Report a bug</button>
-      <div class="text-zinc-500 text-[11px] mt-3.5 text-center">HydraW by
+        🐞 <span class="bug-label">Report a bug</span></button>
+      <div class="side-meta text-zinc-500 text-[11px] mt-3.5 text-center">HydraW by
         <a class="text-sky-500 font-semibold" href="https://github.com/Abolfazljy/hydraw" target="_blank">Abolfazljy</a> ·
         <a class="text-sky-500 font-semibold" href="https://t.me/Ab0lfazlj" target="_blank">@Ab0lfazlj</a></div>
     </div>
@@ -276,6 +285,16 @@ function renderNav(){
   document.getElementById('mobile-nav').innerHTML =
     pages.map(p=>btn(p)).join('');
 }
+function toggleSidebar(){
+  const sb = document.getElementById('sidebar');
+  sb.classList.toggle('collapsed');
+  localStorage.setItem('hydra-sidebar',
+    sb.classList.contains('collapsed') ? '1' : '0');
+}
+if(localStorage.getItem('hydra-sidebar')==='1' ||
+   (window.innerWidth < 1100 && !localStorage.getItem('hydra-sidebar')))
+  document.addEventListener('DOMContentLoaded', () =>
+    document.getElementById('sidebar')?.classList.add('collapsed'));
 function go(p){ page=p; renderNav(); render(); window.scrollTo(0,0); }
 
 function header(title, sub, extra=''){
