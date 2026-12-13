@@ -215,7 +215,7 @@ const PAGES = [
   ['system','🖥','System status'],
   ['online','🟢','Online clients'], ['resellers','🤝','Resellers'],
   ['settings','⚙','Settings'],
-  ['logs','☰','Activity log'],
+  ['logs','☰','Activity log'], ['tickets','🐞','Tickets'],
 ];
 const CODES = {Stockholm:'SE',Istanbul:'TR',Frankfurt:'DE',Amsterdam:'NL',London:'GB',Paris:'FR',Dubai:'AE','US East':'US',Zurich:'CH',Toronto:'CA',Singapore:'SG',Tokyo:'JP',Sydney:'AU',Mumbai:'IN','Hong Kong':'HK',Warsaw:'PL',Madrid:'ES',Milan:'IT',Vienna:'AT',Prague:'CZ',Bucharest:'RO',Helsinki:'FI',Oslo:'NO',Copenhagen:'DK',Dublin:'IE',Brussels:'BE',Tirana:'AL'};
 const FLAGS = {};
@@ -259,19 +259,21 @@ const NAV_ICONS = {
  online:'<circle cx="12" cy="12" r="3"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.8 4.8a10.2 10.2 0 0 0 0 14.4M19.2 4.8a10.2 10.2 0 0 1 0 14.4"/>',
  resellers:'<path d="M4 8.5 12 4l8 4.5-8 4.5z"/><path d="M4 13l8 4.5L20 13"/>',
  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
- logs:'<path d="M5 4h14M5 9h14M5 14h9M5 19h6"/>'};
+ logs:'<path d="M5 4h14M5 9h14M5 14h9M5 19h6"/>',
+ tickets:'<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4a2.5 2.5 0 0 0 0 5v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2.5 2.5 0 0 0 0-5z"/><path d="M13 5v2M13 11v2M13 17v2"/>'};
 const navIcon = id => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[id]||''}</svg>`;
 function renderNav(){
-  const adminOnly = ['locations','system','resellers','settings','logs'];
+  const adminOnly = ['locations','system','resellers','settings','logs','tickets'];
   const pages = (DATA.user && DATA.user.role !== 'admin')
     ? PAGES.filter(p => !adminOnly.includes(p[0])) : PAGES;
   const onlineN = DATA.customers.filter(x=>x.online_ips.length).length;
   const badges = {users: DATA.customers.length || '',
                   online: onlineN || '',
-                  locations: DATA.locations.length || ''};
+                  locations: DATA.locations.length || '',
+                  tickets: (DATA.tickets||[]).length || ''};
   const sections = [['Main',['dash','users','online']],
                     ['Manage',['inbounds','locations','resellers']],
-                    ['System',['system','settings','logs']]];
+                    ['System',['system','settings','logs','tickets']]];
   const btn = ([id,ic,label]) =>
     `<button onclick="go('${id}')" class="navbtn ${page===id?'active':''} flex items-center gap-3 px-3 py-1.5 rounded-[14px] text-sm font-semibold text-zinc-400 whitespace-nowrap w-full text-left">
      <span class="navic">${navIcon(id)}</span><span>${label}</span>
@@ -324,7 +326,7 @@ function render(){
   ({dash:renderDash, users:renderUsers, inbounds:renderInbounds,
     locations:renderLocations, system:renderSystem, online:renderOnline,
     resellers:renderResellers,
-    settings:renderSettings, logs:renderLogs}[page] || renderDash)(c);
+    settings:renderSettings, logs:renderLogs, tickets:renderTickets}[page] || renderDash)(c);
   const clock = document.getElementById('clock');
   if(clock) clock.textContent = new Date().toLocaleTimeString('en-GB');
 }
@@ -882,6 +884,29 @@ function renderSettings(c){
     </form></div>`;
 }
 
+function renderTickets(c){
+  const tickets = DATA.tickets || [];
+  const cards = tickets.map((t,i)=>`
+   <div class="rise bg-card/90 border border-line rounded-[20px] p-5" style="animation-delay:${i*40}ms">
+     <div class="flex items-center gap-2.5 flex-wrap">
+       <span class="text-lg">🐞</span>
+       <b class="text-sm">${esc(t.from||'guest')}</b>
+       <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-blue-500/10 text-sky-400">${esc(t.area||'Other')}</span>
+       <span class="text-zinc-500 text-xs ml-auto">${new Date(t.t*1000).toLocaleString('en-GB')}</span>
+       <button onclick="deleteTicket(${i})"
+         class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition px-3 py-1.5 rounded-full text-xs font-semibold">Close</button>
+     </div>
+     <p class="text-sm mt-3 whitespace-pre-wrap leading-relaxed">${esc(t.message||'')}</p>
+   </div>`).join('')
+   || '<div class="text-zinc-500 text-sm bg-card/90 border border-line rounded-[20px] p-8 text-center">No tickets yet. When someone reports a bug, it lands here.</div>';
+  c.innerHTML = header('Tickets','Bug reports sent to the panel owner') +
+   `<div class="grid gap-3.5 mt-7">${cards}</div>`;
+}
+async function deleteTicket(i){
+  await fetch('/tickets/delete',{method:'POST',
+    body:new URLSearchParams({index:i})});
+  toast('Ticket closed'); await load();
+}
 function renderLogs(c){
   const rows = (DATA.log||[]).slice(0,50).map(e=>`<tr class="border-b border-zinc-900 last:border-0">
     <td class="py-3.5 px-3 text-zinc-500 text-xs whitespace-nowrap font-mono">${new Date(e.t*1000).toLocaleString('en-GB')}</td>
