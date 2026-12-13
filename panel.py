@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.49"
+PANEL_VERSION = "13.50"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -382,6 +382,7 @@ def current_counter(cust, counters):
 
 
 def _usage_debug(data):
+    disable_flow_offload()
     ports = sorted(e["port"] for c in data["customers"]
                    for e in cust_entries(c))
     rc, ct = run(["conntrack", "-L", "-p", "udp"])
@@ -720,6 +721,7 @@ def disable_flow_offload():
         if not rule:
             continue
         if "\"flow\"" in json.dumps(rule):
+            _offload_log.append("matched " + json.dumps(rule)[:200])
             rc, out = run(["nft", "delete", "rule", rule["family"],
                            rule["table"], rule["chain"], "handle",
                            str(rule["handle"])])
