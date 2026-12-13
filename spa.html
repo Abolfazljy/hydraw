@@ -853,6 +853,8 @@ function renderSettings(c){
           class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition px-3.5 py-1.5 rounded-full text-xs font-semibold">Remove</button>
       </div>`).join('') || '<div class="text-zinc-500 text-sm">No nodes yet.</div>'}</div></div>
   <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4" style="animation-delay:150ms">
+    <h3 class="font-bold text-[17px] mb-2">Usage debug</h3>
+    <pre class="text-[11px] whitespace-pre-wrap break-all bg-zinc-900 border border-zinc-800 rounded-2xl p-4 mb-6">${esc(DATA.usage_debug||'')}</pre>
     <h3 class="font-bold text-[17px] mb-2">Panel update</h3>
     <p class="text-zinc-500 text-sm mb-4">Current version: <b>${DATA.version}</b>.
     Upload the update zip here — panel replaces its files, backs up the old
