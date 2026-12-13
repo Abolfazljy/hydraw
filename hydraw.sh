@@ -72,7 +72,9 @@ update_panel() {
   echo "Updating from github.com/$REPO ..."
   cd "$DIR" || exit 1
   curl -fLs "https://github.com/$REPO/releases/latest/download/hydraw.zip" -o /tmp/hydraw.zip \
-    && unzip -oq /tmp/hydraw.zip && systemctl restart $SVC && echo "Updated."
+    && unzip -oq /tmp/hydraw.zip \
+    && cp hydraw.sh /usr/local/bin/hydraw && chmod +x /usr/local/bin/hydraw \
+    && systemctl restart $SVC && echo "Updated."
 }
 ssl_menu() {
   read -rp "Domain (e.g. panel.example.com): " d
