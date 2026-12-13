@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.48"
+PANEL_VERSION = "13.49"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -398,6 +398,8 @@ def _usage_debug(data):
                or "chain " in ln]
     return ("customer ports: " + str(ports) +
             "\noffload rules:\n" + ("\n".join(offload) or "(none)") +
+            "\ndelete attempts:\n" +
+            ("\n".join(_offload_log[-5:]) or "(none)") +
             "\nnf_conntrack_acct: " + acct +
             "\n\nconntrack flows:\n" + ("\n".join(lines) or "(none)") +
             "\n\nnft counters:\n" + counters_out)
@@ -697,6 +699,9 @@ def _ip_excess_sustained(cust, cust_ips, grace=300):
     return now - since >= grace
 
 
+_offload_log = []
+
+
 def disable_flow_offload():
     """Remove Hydra's flow-offload rule so traffic stays countable.
 
@@ -715,8 +720,12 @@ def disable_flow_offload():
         if not rule:
             continue
         if "\"flow\"" in json.dumps(rule):
-            run(["nft", "delete", "rule", rule["family"], rule["table"],
-                 rule["chain"], "handle", str(rule["handle"])])
+            rc, out = run(["nft", "delete", "rule", rule["family"],
+                           rule["table"], rule["chain"], "handle",
+                           str(rule["handle"])])
+            _offload_log.append(f"{rule['family']} {rule['table']} "
+                                f"{rule['chain']} #{rule['handle']} "
+                                f"rc={rc} {out}")
 
 
 def enforce_limits():
