@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HydraW</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 240 240%27%3E%3Crect width=%27240%27 height=%27240%27 rx=%2754%27 fill=%27%2304070f%27/%3E%3Cpath d=%27M120 22 L162 66 L148 140 L120 184 L92 140 L78 66 Z%27 fill=%27%230a84ff%27/%3E%3C/svg%27%3E">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0a84ff">
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  fontFamily: { sans: ['"Plus Jakarta Sans"','system-ui','sans-serif'],
+                mono: ['"JetBrains Mono"','monospace'] },
+  colors: { ink:'#050507', card:'#0b0b0e', line:'#1d1d21', brand:'#0a84ff' }
+}}}
+</script>
+<style>
+  body{background:#050507}
+  .aurora{position:fixed;border-radius:50%;filter:blur(110px);z-index:0;pointer-events:none}
+  @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(70px,50px) scale(1.15)}}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes pulse-dot{0%{box-shadow:0 0 0 0 rgba(48,209,88,.55)}70%{box-shadow:0 0 0 9px rgba(48,209,88,0)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
+  .rise{animation:rise .5s cubic-bezier(.22,1,.36,1) both}
+  .live-dot{width:8px;height:8px;border-radius:50%;background:#30d158;animation:pulse-dot 1.6s infinite}
+  .navbtn{transition:all .15s}
+  .navbtn.active{background:#0a84ff;color:#fff}
+  .navbtn:not(.active):hover{background:#151518;color:#fff}
+  .glass{background:rgba(11,11,14,.82);backdrop-filter:blur(14px)}
+  ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#26262b;border-radius:99px}
+  input,select,textarea{outline:none}input:focus,select:focus,textarea:focus{border-color:#0a84ff!important;box-shadow:0 0 0 3px rgba(0,87,255,.25)}
+  .barfill{transition:width 1s cubic-bezier(.22,1,.36,1)}
+  html[data-theme="light"] body{background:#f4f6fb!important;color:#111318!important}
+  html[data-theme="light"] .aurora{opacity:.35}
+  html[data-theme="light"] .glass{background:rgba(255,255,255,.85)!important;border-color:#e3e7f0!important}
+  html[data-theme="light"] .bg-card\/90,html[data-theme="light"] .bg-\[\#101013\]{background:#ffffff!important;border-color:#e3e7f0!important;box-shadow:0 6px 24px rgba(15,35,90,.06)}
+  html[data-theme="light"] .border-line,html[data-theme="light"] .border-zinc-800,html[data-theme="light"] .border-zinc-900{border-color:#e3e7f0!important}
+  html[data-theme="light"] .text-zinc-100,html[data-theme="light"] .text-zinc-400{color:#23262e!important}
+  html[data-theme="light"] .text-zinc-500{color:#6b7280!important}
+  html[data-theme="light"] .bg-zinc-900,html[data-theme="light"] .bg-zinc-800{background:#eef1f7!important;color:#111318!important}
+  html[data-theme="light"] .bg-zinc-900\/70{background:#eef1f7!important}
+  html[data-theme="light"] .bg-black\/60{background:#0d1117!important}
+  html[data-theme="light"] .hover\:bg-zinc-700:hover{background:#dde4f2!important}
+  html[data-theme="light"] .navbtn:not(.active):hover{background:#e8edf7!important;color:#111318!important}
+  html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea{background:#fff!important;border-color:#d7dde9!important;color:#111318!important}
+  html[data-theme="light"] .bg-zinc-800.rounded-full{background:#e3e7f0!important}
+</style>
+</head>
+<body class="text-zinc-100 font-sans antialiased">
+<script>
+  if(localStorage.getItem('hydra-theme')==='light')
+    document.documentElement.dataset.theme='light';
+  function toggleTheme(){
+    const light = document.documentElement.dataset.theme !== 'light';
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    localStorage.setItem('hydra-theme', light ? 'light' : 'dark');
+    document.querySelectorAll('.theme-btn').forEach(b =>
+      b.textContent = light ? '🌙 Dark mode' : '☀️ Light mode');
+  }
+</script>
+<div class="aurora" style="width:560px;height:560px;background:rgba(0,87,255,.30);top:-230px;right:-150px;animation:drift 16s ease-in-out infinite alternate"></div>
+<div class="aurora" style="width:460px;height:460px;background:rgba(125,60,255,.20);bottom:-210px;left:-130px;animation:drift 20s ease-in-out infinite alternate-reverse"></div>
+
+<div id="app" class="relative z-10 flex min-h-screen">
+  <!-- Sidebar -->
+  <aside class="hidden md:flex w-64 shrink-0 flex-col gap-1.5 p-5 border-r border-line glass sticky top-0 h-screen">
+    <div class="text-[21px] font-extrabold tracking-tight px-2 pb-5"><svg viewBox="0 0 240 240" style="width:34px;height:34px;vertical-align:-9px;margin-inline-end:8px"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0047e0"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#002a80"/></linearGradient></defs><path d="M52 62 L84 30 L96 78 L76 128 L48 104 Z" fill="url(#lg2)"/><path d="M188 62 L156 30 L144 78 L164 128 L192 104 Z" fill="url(#lg2)"/><path d="M120 14 L162 58 L148 132 L120 176 L92 132 L78 58 Z" fill="url(#lg1)"/><path d="M120 14 L162 58 L120 84 L78 58 Z" fill="#a5ddff" opacity=".55"/><path d="M96 92 l16 -7 -3 12 z" fill="#04070f"/><path d="M144 92 l-16 -7 3 12 z" fill="#04070f"/><path d="M120 176 v18 M120 194 l-11 13 M120 194 l11 13" stroke="#5ac8fa" stroke-width="7" stroke-linecap="round" fill="none"/></svg>Hydra<span class="text-brand">W</span></div>
+    <div id="nav" class="flex flex-col gap-1.5"></div>
+    <div class="mt-auto bg-zinc-900/70 border border-line rounded-2xl p-4 text-xs text-zinc-400">
+      <div id="side-ip" class="text-zinc-100 font-semibold text-[13px] font-mono">—</div>
+      <div id="side-uptime" class="mt-1">—</div>
+      <button onclick="toggleTheme()" class="theme-btn text-left text-sky-400 mt-2 block">☀️ Light mode</button>
+      <button onclick="toggleLang()" class="lang-btn text-left text-sky-400 mt-1 block">🌐 فارسی</button>
+      <a href="/logout" class="text-sky-400 mt-1 inline-block">Sign out</a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 min-w-0 max-w-[1240px] mx-auto w-full px-5 md:px-9 py-8">
+    <div class="md:hidden flex items-center justify-between mb-5">
+      <div class="text-lg font-extrabold"><svg viewBox="0 0 240 240" style="width:34px;height:34px;vertical-align:-9px;margin-inline-end:8px"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0047e0"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#002a80"/></linearGradient></defs><path d="M52 62 L84 30 L96 78 L76 128 L48 104 Z" fill="url(#lg2)"/><path d="M188 62 L156 30 L144 78 L164 128 L192 104 Z" fill="url(#lg2)"/><path d="M120 14 L162 58 L148 132 L120 176 L92 132 L78 58 Z" fill="url(#lg1)"/><path d="M120 14 L162 58 L120 84 L78 58 Z" fill="#a5ddff" opacity=".55"/><path d="M96 92 l16 -7 -3 12 z" fill="#04070f"/><path d="M144 92 l-16 -7 3 12 z" fill="#04070f"/><path d="M120 176 v18 M120 194 l-11 13 M120 194 l11 13" stroke="#5ac8fa" stroke-width="7" stroke-linecap="round" fill="none"/></svg>Hydra<span class="text-brand">W</span></div>
+      <span class="flex gap-4"><button onclick="toggleTheme()" class="theme-btn text-sky-400 text-sm">☀️ Light</button>
+      <a href="/logout" class="text-sky-400 text-sm">Sign out</a></span>
+    </div>
+    <div id="mobile-nav" class="md:hidden flex gap-2 overflow-x-auto pb-3 mb-2"></div>
+    <div id="content"></div>
+  </main>
+</div>
+
+<!-- Add customer modal -->
+<div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+  <div class="bg-[#101013] border border-zinc-800 rounded-[26px] p-7 w-full max-w-[480px] max-h-[92vh] overflow-y-auto rise">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-[22px] font-extrabold tracking-tight">New customer</h2>
+      <button onclick="closeModal()" class="w-9 h-9 rounded-full bg-zinc-800 hover:bg-zinc-700">✕</button>
+    </div>
+    <form id="add-form" class="space-y-4">
+      <div><label class="text-xs text-zinc-400 font-semibold">Plan template</label>
+        <select id="f-plan" onchange="applyPlan()" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm">
+          <option value="">Custom</option>
+          <option value="shared">Shared — 50 GB / 30 days</option>
+          <option value="dedicated">Dedicated — 100 GB / 30 days</option>
+          <option value="premium">Premium — 200 GB / 30 days</option>
+          <option value="trial">Trial — 5 GB / 3 days</option>
+        </select></div>
+      <div><label class="text-xs text-zinc-400 font-semibold">Customer name</label>
+        <input name="name" required placeholder="e.g. Alex Carter" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs text-zinc-400 font-semibold">Volume cap (GB)</label>
+          <input id="f-cap" name="cap_gb" type="number" value="50" min="1" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
+        <div><label class="text-xs text-zinc-400 font-semibold">Duration (days)</label>
+          <input id="f-days" name="days" type="number" value="30" min="1" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
+        <div><label class="text-xs text-zinc-400 font-semibold">IP limit (0 = ∞)</label>
+          <input id="f-ip" name="ip_limit" type="number" value="0" min="0" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
+        <div><label class="text-xs text-zinc-400 font-semibold">Speed Mbps (0 = ∞)</label>
+          <input id="f-rate" name="rate_mbps" type="number" value="0" min="0" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
+        <div><label class="text-xs text-zinc-400 font-semibold">Bulk count</label>
+          <input name="count" type="number" value="1" min="1" max="50" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
+        <div><label class="text-xs text-zinc-400 font-semibold">Note</label>
+          <input id="f-note" name="note" placeholder="Optional" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
+        <div><label class="text-xs text-zinc-400 font-semibold">Tag</label>
+          <input name="tag" placeholder="e.g. gamer, shared" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
+        <div><label class="text-xs text-zinc-400 font-semibold">Customer Telegram chat ID</label>
+          <input name="telegram_chat" placeholder="For expiry reminder" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm"></div>
+      </div>
+      <div><label class="text-xs text-zinc-400 font-semibold">Server</label>
+        <select id="f-node" name="node" class="mt-1.5 w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm">
+          <option value="local">This server</option></select></div>
+      <div class="flex gap-4 text-sm">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" name="auto_renew" value="1" class="accent-[#0a84ff]"> Auto-renew</label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" name="start_on_first" value="1" class="accent-[#0a84ff]"> Start on first connection</label>
+      </div>
+      <div><label class="text-xs text-zinc-400 font-semibold">Locations</label>
+        <div id="f-locations" class="flex flex-wrap gap-2 mt-2"></div></div>
+      <p class="text-xs text-zinc-500">A separate port set across the selected locations is created, and the profile file will be ready to download.</p>
+      <div class="flex gap-2.5 pt-1">
+        <button class="flex-1 bg-brand hover:bg-blue-500 transition rounded-full py-3.5 font-bold text-sm">Create customer</button>
+        <button type="button" onclick="closeModal()" class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-6 font-semibold text-sm">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden bg-zinc-900 border border-zinc-700 text-sm font-semibold px-5 py-3 rounded-full shadow-2xl"></div>
+
+<script>
+const PAGES = [
+  ['dash','▦','Dashboard'], ['users','👥','Customers'],
+  ['inbounds','🌍','Inbounds'], ['locations','📍','Locations'],
+  ['system','🖥','System status'],
+  ['online','🟢','Online clients'], ['resellers','🤝','Resellers'],
+  ['settings','⚙','Settings'],
+  ['logs','☰','Activity log'],
+];
+const FLAGS = {Stockholm:'🇸🇪',Istanbul:'🇹🇷',Frankfurt:'🇩🇪',Amsterdam:'🇳🇱',London:'🇬🇧',Paris:'🇫🇷',Dubai:'🇦🇪','US East':'🇺🇸',Zurich:'🇨🇭',Toronto:'🇨🇦',Singapore:'🇸🇬',Tokyo:'🇯🇵',Sydney:'🇦🇺',Mumbai:'🇮🇳','Hong Kong':'🇭🇰',Warsaw:'🇵🇱',Madrid:'🇪🇸',Milan:'🇮🇹',Vienna:'🇦🇹',Prague:'🇨🇿',Bucharest:'🇷🇴',Helsinki:'🇫🇮',Oslo:'🇳🇴',Copenhagen:'🇩🇰',Dublin:'🇮🇪',Brussels:'🇧🇪'};
+const PLANS = {shared:{cap:50,days:30,ip:2,rate:0,note:'Shared plan'},
+  dedicated:{cap:100,days:30,ip:3,rate:0,note:'Dedicated plan'},
+  premium:{cap:200,days:30,ip:5,rate:0,note:'Premium plan'},
+  trial:{cap:5,days:3,ip:1,rate:10,note:'Trial'}};
+let DATA = null, page = 'dash', chart = null, searchQ = '', statusF = 'all', tagF = 'all';
+
+const fmt = n => { const u=['B','KB','MB','GB','TB']; let i=0;
+  while(n>=1024 && i<4){n/=1024;i++} return n.toFixed(1)+' '+u[i]; };
+const esc = s => String(s??'').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){ const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.remove('hidden');
+  setTimeout(()=>t.classList.add('hidden'), 2600); }
+
+async function load(){
+  const r = await fetch('/api/data');
+  if(!r.ok){ location.href='/login'; return; }
+  DATA = await r.json();
+  document.getElementById('side-ip').textContent = DATA.ip || '—';
+  document.getElementById('side-uptime').textContent =
+    'Uptime ' + (DATA.stats.uptime||'-') + ' · Load ' + (DATA.stats.load||'-');
+  renderNav(); render(); applyLang();
+}
+function renderNav(){
+  const adminOnly = ['locations','system','resellers','settings','logs'];
+  const pages = (DATA.user && DATA.user.role !== 'admin')
+    ? PAGES.filter(p => !adminOnly.includes(p[0])) : PAGES;
+  const html = pages.map(([id,ic,label]) =>
+    `<button onclick="go('${id}')" class="navbtn ${page===id?'active':''} flex items-center gap-3 px-4 py-2.5 rounded-[13px] text-sm font-semibold text-zinc-400 whitespace-nowrap">
+     <span class="w-5 text-center">${ic}</span>${label}</button>`).join('');
+  document.getElementById('nav').innerHTML = html;
+  document.getElementById('mobile-nav').innerHTML = html;
+}
+function go(p){ page=p; renderNav(); render(); window.scrollTo(0,0); }
+
+function header(title, sub, extra=''){
+  return `<div class="flex items-start justify-between gap-4 flex-wrap rise">
+    <div><h1 class="text-[30px] font-extrabold tracking-tight leading-none">${title}</h1>
+    <div class="text-zinc-500 text-[13px] mt-2">${sub}</div></div>
+    <div class="flex items-center gap-2.5">${extra}
+    <button onclick="openModal()" class="bg-brand hover:bg-blue-500 hover:-translate-y-px transition rounded-full px-5 py-2.5 text-sm font-bold">＋ New customer</button>
+    </div></div>`;
+}
+const liveBadge = `<span class="inline-flex items-center gap-2 bg-emerald-500/10 text-emerald-400 px-3.5 py-1.5 rounded-full text-xs font-bold"><span class="live-dot"></span>Live</span>
+  <span id="clock" class="text-zinc-500 text-[13px] tabular-nums"></span>`;
+
+function statCard(label, num, foot, hero=false, delay=0, id=''){
+  return `<div class="rise rounded-[22px] p-5 border ${hero
+    ? 'bg-gradient-to-br from-[#0066ff] to-[#0040c8] border-transparent'
+    : 'bg-gradient-to-b from-[#101013] to-[#0a0a0c] border-line'} hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,87,255,.16)] transition duration-300"
+    style="animation-delay:${delay}ms">
+    <div class="text-[13px] font-semibold ${hero?'text-blue-200':'text-zinc-500'}">${label}</div>
+    <div ${id?`id="${id}"`:''} class="text-[34px] font-extrabold tracking-tight my-1">${num}</div>
+    <div class="text-xs ${hero?'text-blue-200':'text-zinc-500'}">${foot}</div></div>`;
+}
+
+function render(){
+  const c = document.getElementById('content');
+  if(chart){ chart.destroy(); chart = null; }
+  ({dash:renderDash, users:renderUsers, inbounds:renderInbounds,
+    locations:renderLocations, system:renderSystem, online:renderOnline,
+    resellers:renderResellers,
+    settings:renderSettings, logs:renderLogs}[page] || renderDash)(c);
+  const clock = document.getElementById('clock');
+  if(clock) clock.textContent = new Date().toLocaleTimeString('en-GB');
+}
+
+function renderDash(c){
+  const s = DATA.stats, custs = DATA.customers;
+  const active = custs.filter(x=>x.enabled).length;
+  const online = custs.filter(x=>x.online_ips.length).length;
+  const used = custs.reduce((a,x)=>a+x.used,0);
+  c.innerHTML = header('Dashboard','Live status of your server and Hydra customers', liveBadge) + `
+  <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5 mt-7">
+    ${statCard('Customers', custs.length, active+' active', true, 0, 'stat-customers')}
+    ${statCard('Online now', online, 'customers connected', false, 60, 'stat-online')}
+    ${statCard('Total usage', fmt(used), 'inbound server traffic', false, 120)}
+    ${statCard('Server RAM', fmt(s.ram_used||0), 'of '+fmt(s.ram_total||0), false, 180)}
+    ${statCard('Disk', fmt(s.disk_used||0), 'of '+fmt(s.disk_total||0), false, 240)}
+    ${statCard('Locations', DATA.locations.length, 'countries active', false, 300)}
+  </div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4" style="animation-delay:200ms">
+    <div class="flex justify-between items-center"><h3 class="font-bold text-[17px]">Usage chart</h3>
+    <span class="text-xs text-zinc-500">last 48 hours</span></div>
+    <div class="h-[240px] mt-4"><canvas id="usage-chart"></canvas></div>
+  </div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4" style="animation-delay:280ms">
+    <h3 class="font-bold text-[17px] mb-3">Hydra entries</h3>
+    <pre class="bg-black/60 border border-line rounded-2xl p-4 text-xs text-zinc-400 overflow-auto font-mono">${esc(s.hydra||'')}</pre>
+  </div>`;
+  const hist = DATA.history.slice(-48);
+  const ctx = document.getElementById('usage-chart');
+  if(ctx && hist.length){
+    const grad = ctx.getContext('2d').createLinearGradient(0,0,0,240);
+    grad.addColorStop(0,'rgba(0,87,255,.45)'); grad.addColorStop(1,'rgba(0,87,255,0)');
+    chart = new Chart(ctx, { type:'line',
+      data:{ labels: hist.map(h=>new Date(h.t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})),
+        datasets:[{ data: hist.map(h=>+(h.total/1073741824).toFixed(2)),
+          borderColor:'#0a84ff', backgroundColor:grad, fill:true,
+          tension:.45, borderWidth:2.5, pointRadius:0, pointHoverRadius:4 }]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{display:false},
+          tooltip:{ callbacks:{ label: x => x.parsed.y + ' GB' } } },
+        scales:{ x:{ ticks:{color:'#71717a',maxTicksLimit:8}, grid:{color:'rgba(255,255,255,.04)'} },
+                 y:{ ticks:{color:'#71717a',callback:v=>v+' GB'}, grid:{color:'rgba(255,255,255,.04)'} } },
+        animation:{ duration:900, easing:'easeOutQuart' } }});
+  }
+}
+
+function customerRow(x){
+  const cap = x.cap_gb * 1073741824;
+  const pct = cap ? Math.min(100, Math.round(x.used*100/cap)) : 0;
+  const days = Math.max(0, Math.floor((x.expiry - Date.now()/1000)/86400));
+  const expiry = new Date(x.expiry*1000).toISOString().slice(0,10);
+  const btn = 'px-3.5 py-[7px] rounded-full text-xs font-semibold transition hover:-translate-y-px';
+  const histPts = (DATA.history||[]).map(h => (h.per_customer||{})[x.id])
+    .filter(v => v !== undefined);
+  let spark = '';
+  if(histPts.length > 1){
+    const peak = Math.max(...histPts) || 1;
+    const coords = histPts.map((v,i) =>
+      `${i*160/(histPts.length-1)},${36-v*32/peak}`).join(' ');
+    spark = `<svg viewBox="0 0 160 40" class="w-40 h-10 mt-2">
+      <polyline fill="none" stroke="#0a84ff" stroke-width="2"
+      points="${coords}"/></svg>
+      <div class="text-zinc-500 text-xs">Usage history</div>`;
+  }
+  return `<tr class="border-b border-zinc-900 last:border-0 hover:bg-white/[.02] transition">
+    <td class="py-4 px-3"><div class="flex items-center gap-3">
+      <input type="checkbox" class="bulk-check accent-[#0a84ff] w-4 h-4" value="${x.id}">
+      <div class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center font-extrabold bg-gradient-to-br from-brand to-violet-600">${esc((x.name||'?')[0].toUpperCase())}</div>
+      <div><div class="font-bold text-sm">${esc(x.name)}
+      ${x.tag?`<span class="bg-blue-500/10 text-sky-400 px-2 py-0.5 rounded-full text-[11px] font-bold ml-1">${esc(x.tag)}</span>`:''}</div>
+      <div class="text-zinc-500 text-xs">${esc(x.note||'')}
+      ${x.owner&&x.owner!=='admin'?'· by '+esc(x.owner):''}</div></div></div></td>
+    <td class="py-4 px-3">${x.enabled
+      ? '<span class="bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-xs font-bold">Active</span>'
+      : '<span class="bg-red-500/10 text-red-400 px-3 py-1 rounded-full text-xs font-bold">Disabled</span>'}
+      <div class="text-zinc-500 text-xs mt-1.5">${x.online_ips.length
+        ? '<span class="text-emerald-400">●</span> '+x.online_ips.length+' online' : 'Offline'}
+      ${x.rate_mbps_now?` · <b class="text-sky-400">${x.rate_mbps_now} Mbps</b>`:''}</div></td>
+    <td class="py-4 px-3 min-w-[170px]"><b class="text-sm">${fmt(x.used)}</b>
+      <span class="text-zinc-500 text-xs">of ${x.cap_gb} GB · ${pct}%</span>
+      <div class="h-[7px] bg-zinc-800 rounded-full mt-2"><div class="barfill h-full rounded-full ${pct>85?'bg-gradient-to-r from-red-500 to-red-400':'bg-gradient-to-r from-brand to-sky-500'}" style="width:${pct}%"></div></div></td>
+    <td class="py-4 px-3 text-sm">${expiry}
+      <div class="text-zinc-500 text-xs">${x.pending_start?'⏳ starts on first connection':days+' days left'+(days<=3&&x.enabled?' · ⚠ expiring':'')}${x.auto_renew?' · 🔄 auto-renew':''}</div></td>
+    <td class="py-4 px-3"><div class="flex gap-1.5 flex-wrap">
+      <a href="/profile/${x.id}"><button class="${btn} bg-zinc-800 hover:bg-zinc-700">Profile</button></a>
+      <button class="${btn} bg-zinc-800 hover:bg-zinc-700" onclick="copySub('${x.token||''}')">Copy sub link</button>
+      <button class="${btn} bg-zinc-800 hover:bg-zinc-700" onclick="act('/extend',{id:${x.id},days:30},'Extended 30 days')">+30 days</button>
+      <button class="${btn} bg-zinc-800 hover:bg-zinc-700" onclick="act('/reset',{id:${x.id}},'Usage reset')">Reset usage</button>
+      <button class="${btn} ${x.enabled?'bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white':'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-black'}"
+        onclick="act('/toggle',{id:${x.id}},'${x.enabled?'Disabled':'Enabled'}')">${x.enabled?'Disable':'Enable'}</button>
+      <button class="${btn} bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white"
+        onclick="if(confirm('Delete this customer?'))act('/delete',{id:${x.id}},'Deleted')">Delete</button>
+      <details class="w-full"><summary class="text-zinc-500 text-xs cursor-pointer mt-1">QR &amp; edit</summary>
+        <div class="flex gap-4 items-start mt-3 flex-wrap">
+          <img alt="QR" width="130" height="130" class="rounded-xl bg-white p-1.5"
+            src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(location.origin+'/sub/'+(x.token||''))}">
+          <form onsubmit="return editCustomer(event,${x.id})" class="flex flex-col gap-2">
+            <input name="name" value="${esc(x.name)}" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
+            <input name="cap_gb" type="number" value="${x.cap_gb}" min="1" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
+            <input name="note" value="${esc(x.note||'')}" placeholder="Note" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
+            <input name="tag" value="${esc(x.tag||'')}" placeholder="Tag" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
+            <input name="telegram_chat" value="${esc(x.telegram_chat||'')}" placeholder="Telegram chat ID" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2 text-sm">
+            <button class="${btn} bg-brand hover:bg-blue-500 self-start">Save</button>
+            ${spark}
+            <span class="text-zinc-500 text-xs">Status page: /status/${esc(x.token||'')}</span>
+          </form></div></details>
+    </div></td></tr>`;
+}
+
+function renderUsers(c){
+  let rows = DATA.customers
+    .filter(x => !searchQ || x.name.toLowerCase().includes(searchQ.toLowerCase()))
+    .filter(x => statusF==='all' || (statusF==='active') === x.enabled)
+    .filter(x => tagF==='all' || (x.tag||'') === tagF)
+    .map(customerRow).join('');
+  if(!rows) rows = `<tr><td colspan="5" class="text-center text-zinc-500 py-12">
+    No customers yet. Start with the New customer button.</td></tr>`;
+  c.innerHTML = header('Customers','Manage subscriptions, usage and expiry') + `
+  <div class="flex gap-2.5 flex-wrap items-center mt-7 rise">
+    <input value="${esc(searchQ)}" oninput="searchQ=this.value;renderUsers(document.getElementById('content'));const i=document.querySelector('#search-input');i.focus();i.setSelectionRange(i.value.length,i.value.length)"
+      id="search-input" placeholder="🔍 Live customer search"
+      class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm w-64">
+    <select onchange="statusF=this.value;render()" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm">
+      <option value="all" ${statusF==='all'?'selected':''}>All</option>
+      <option value="active" ${statusF==='active'?'selected':''}>Active</option>
+      <option value="disabled" ${statusF==='disabled'?'selected':''}>Disabled</option>
+    </select>
+    <select onchange="tagF=this.value;render()" class="bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm">
+      <option value="all">All tags</option>
+      ${[...new Set(DATA.customers.map(x=>x.tag).filter(Boolean))]
+        .map(t=>`<option ${tagF===t?'selected':''}>${esc(t)}</option>`).join('')}
+    </select>
+    <span class="flex gap-1.5 items-center text-xs text-zinc-500">Bulk:
+      ${['extend','enable','disable','delete'].map(a=>
+        `<button onclick="bulkAction('${a}')" class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-3.5 py-2 font-semibold text-zinc-200">${a}</button>`).join('')}
+    </span>
+    <a href="/export.csv"><button class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-5 py-3 text-sm font-semibold">Export CSV</button></a>
+    <a href="/backup.json"><button class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-5 py-3 text-sm font-semibold">Backup</button></a>
+  </div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] px-4 mt-4 overflow-x-auto" style="animation-delay:100ms">
+    <table class="w-full min-w-[820px]"><thead><tr class="text-left text-zinc-500 text-xs">
+      <th class="py-3.5 px-3 font-semibold">Customer</th><th class="px-3 font-semibold">Status</th>
+      <th class="px-3 font-semibold">Usage</th><th class="px-3 font-semibold">Expiry</th>
+      <th class="px-3 font-semibold">Actions</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+  <p class="text-zinc-500 text-xs mt-3">Shown usage is inbound server traffic; real customer usage is roughly double.</p>`;
+}
+
+function renderInbounds(c){
+  const rows = DATA.inbounds.map((x,i)=>`<tr class="border-b border-zinc-900 last:border-0 hover:bg-white/[.02] transition rise" style="animation-delay:${i*50}ms">
+    <td class="py-4 px-3 font-bold text-sm">${FLAGS[x.location]||'🌐'} ${x.location}</td>
+    <td class="px-3 font-mono text-[13px]">UDP ${x.port}</td>
+    <td class="px-3 text-sm text-zinc-400">WireGuard via Hydra</td>
+    <td class="px-3 text-sm">${x.clients}</td>
+    <td class="px-3 text-sm">${x.online?'<span class="text-emerald-400">●</span> '+x.online:'0'}</td>
+    <td class="px-3 font-bold text-sm">${fmt(x.traffic)}</td></tr>`).join('');
+  const cards = DATA.inbounds.map((x,i)=>`<div class="rise bg-card/90 border border-line rounded-[20px] p-5 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,87,255,.16)] transition duration-300" style="animation-delay:${i*60}ms">
+    <div class="text-3xl">${FLAGS[x.location]||'🌐'}</div>
+    <div class="font-bold mt-2">${x.location}</div>
+    <div class="text-zinc-500 text-xs">Your port: UDP ${x.port}</div>
+    <div class="text-xl font-extrabold mt-2.5">${fmt(x.traffic)}</div>
+    <div class="text-zinc-500 text-xs">customer usage here</div></div>`).join('');
+  c.innerHTML = header('Inbounds','Hydra entries by location — traffic per inbound') + `
+  <div class="rise bg-card/90 border border-line rounded-[22px] px-4 mt-7 overflow-x-auto">
+    <table class="w-full min-w-[680px]"><thead><tr class="text-left text-zinc-500 text-xs">
+    <th class="py-3.5 px-3 font-semibold">Remark</th><th class="px-3 font-semibold">Port</th>
+    <th class="px-3 font-semibold">Protocol</th><th class="px-3 font-semibold">Clients</th>
+    <th class="px-3 font-semibold">Online</th><th class="px-3 font-semibold">Traffic</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4">${cards}</div>`;
+}
+
+function renderLocations(c){
+  const cards = DATA.location_configs.map((x,i)=>`
+    <div class="rise bg-card/90 border border-line rounded-[20px] p-5 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,87,255,.16)] transition duration-300" style="animation-delay:${i*50}ms">
+      <div class="flex items-start justify-between">
+        <div class="text-3xl">${FLAGS[x.name]||'🌐'}</div>
+        <button onclick="if(confirm('Remove ${esc(x.name)} from panel locations?'))act('/locations/delete',{name:'${esc(x.name)}'},'Location removed')"
+          class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition px-3 py-1.5 rounded-full text-xs font-semibold">Remove</button>
+      </div>
+      <div class="font-bold mt-2">${esc(x.name)}</div>
+      <div class="text-zinc-500 text-xs">Your entry port: UDP ${x.port||'—'}</div>
+      <div class="text-xs mt-1.5 font-semibold ping-cell" data-loc="${esc(x.name)}">Ping: …</div>
+    </div>`).join('');
+  c.innerHTML = header('Locations','Choose which servers this panel offers — customers only get these',
+    `<button onclick="act('/locations/sync',{},'Locations synced from Hydra')"
+      class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-5 py-2.5 text-sm font-semibold">Sync from Hydra</button>`) + `
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-7">
+    <h3 class="font-bold text-[17px] mb-1">Add location</h3>
+    <p class="text-zinc-500 text-sm mb-4">Picked from Windscribe's live server list, so names are always exact.
+    Port is your own entry port for it, if you mapped one.</p>
+    <form onsubmit="return addLocation(event)" class="flex gap-2.5 flex-wrap">
+      <input id="loc-search" placeholder="🔍 Search Windscribe locations online…"
+        oninput="filterOnlineLocations(this.value)"
+        class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm flex-1 min-w-[220px]">
+      <select id="loc-select" name="name" required
+        class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm flex-1 min-w-[220px]">
+        <option value="">Loading online server list…</option></select>
+      <input name="port" type="number" min="0" max="65535" placeholder="Your UDP port"
+        class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm w-44">
+      <button class="bg-brand hover:bg-blue-500 transition rounded-full px-6 py-3 text-sm font-bold">Add location</button>
+    </form>
+    <div id="loc-status" class="text-zinc-500 text-xs mt-3"></div></div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4">${cards ||
+    '<div class="text-zinc-500">No locations configured.</div>'}</div>
+  <p class="text-zinc-500 text-xs mt-3">Removing a location only removes it from new customers;
+  existing customers keep their entries until deleted.</p>`;
+  loadOnlineLocations();
+  fetch('/api/ping-locations').then(r=>r.json()).then(pings=>{
+    document.querySelectorAll('.ping-cell').forEach(el=>{
+      const ms = pings[el.dataset.loc];
+      el.innerHTML = 'Ping: ' + (ms==null ? '—' :
+        `<span class="${ms<60?'text-emerald-400':ms<120?'text-amber-400':'text-red-400'}">${ms} ms</span>`);
+    });
+  }).catch(()=>{});
+}
+let ONLINE_LOCS = [];
+function flagEmoji(cc){
+  if(!cc || cc.length !== 2) return '🌐';
+  return String.fromCodePoint(...[...cc.toUpperCase()]
+    .map(ch => 127397 + ch.charCodeAt(0)));
+}
+function renderOnlineOptions(list){
+  const sel = document.getElementById('loc-select');
+  if(!sel) return;
+  const configured = new Set(DATA.locations);
+  sel.innerHTML = list.map(x =>
+    `<option value="${esc(x.name)}" ${configured.has(x.name)?'disabled':''}>
+     ${flagEmoji(x.country_code)} ${esc(x.name)} · ${esc(x.region)}
+     ${x.pro ? '· Pro' : '· Free'} · load ${x.health}%
+     ${configured.has(x.name) ? '(added)' : ''}</option>`).join('')
+    || '<option value="">No locations match</option>';
+}
+function filterOnlineLocations(q){
+  q = q.toLowerCase();
+  renderOnlineOptions(ONLINE_LOCS.filter(x =>
+    x.name.toLowerCase().includes(q) ||
+    x.region.toLowerCase().includes(q) ||
+    x.country_code.toLowerCase() === q));
+}
+async function loadOnlineLocations(){
+  const status = document.getElementById('loc-status');
+  try{
+    const r = await fetch('/api/windscribe-locations');
+    ONLINE_LOCS = await r.json();
+    renderOnlineOptions(ONLINE_LOCS);
+    if(status) status.textContent = ONLINE_LOCS.length
+      ? ONLINE_LOCS.length + ' locations loaded live from Windscribe.'
+      : 'Could not load the online list — check server internet.';
+  }catch(e){
+    if(status) status.textContent = 'Could not load the online list.';
+  }
+}
+function addLocation(ev){
+  ev.preventDefault();
+  postForm('/locations/add', new FormData(ev.target))
+    .then(async ()=>{ toast('Location added'); await load(); });
+  return false;
+}
+
+function renderResellers(c){
+  const rows = (DATA.resellers||[]).map(r=>{
+    const mine = DATA.customers.filter(x=>x.owner===r.username);
+    const usedCap = mine.reduce((a,x)=>a+x.cap_gb,0);
+    return `<tr class="border-b border-zinc-900 last:border-0">
+      <td class="py-4 px-3 font-bold text-sm">🤝 ${esc(r.username)}</td>
+      <td class="px-3 text-sm">${mine.length} / ${r.quota_customers} customers</td>
+      <td class="px-3 text-sm">${usedCap} / ${r.quota_gb} GB</td>
+      <td class="px-3"><button onclick="if(confirm('Remove reseller ${esc(r.username)}?'))act('/resellers/delete',{username:'${esc(r.username)}'},'Reseller removed')"
+        class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition px-3.5 py-1.5 rounded-full text-xs font-semibold">Remove</button></td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="text-center text-zinc-500 py-10">No resellers yet.</td></tr>';
+  c.innerHTML = header('Resellers','Give sellers their own login with customer and volume quotas') + `
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-7">
+    <h3 class="font-bold text-[17px] mb-4">Add reseller</h3>
+    <form onsubmit="return addReseller(event)" class="flex gap-2.5 flex-wrap">
+      <input name="username" required placeholder="Username" class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm">
+      <input name="password" required placeholder="Password" class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm">
+      <input name="quota_customers" type="number" value="10" min="1" title="Max customers" class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm w-36">
+      <input name="quota_gb" type="number" value="500" min="1" title="Max total GB" class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm w-36">
+      <button class="bg-brand hover:bg-blue-500 transition rounded-full px-6 py-3 text-sm font-bold">Add reseller</button>
+    </form>
+    <p class="text-zinc-500 text-xs mt-3">Resellers only see and manage their own customers.
+    Locations, settings and system pages are admin-only.</p></div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] px-4 mt-4 overflow-x-auto">
+    <table class="w-full min-w-[620px]"><thead><tr class="text-left text-zinc-500 text-xs">
+    <th class="py-3.5 px-3 font-semibold">Reseller</th><th class="px-3 font-semibold">Customers</th>
+    <th class="px-3 font-semibold">Volume quota</th><th class="px-3 font-semibold"></th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+async function uploadUpdate(){
+  const input = document.getElementById('update-file');
+  if(!input.files.length){ toast('Choose the update zip first'); return; }
+  if(!confirm('Update panel and restart?')) return;
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  toast('Uploading update…');
+  try{
+    const r = await fetch('/update/upload', {method:'POST', body:fd});
+    const result = await r.json();
+    if(result.ok){
+      toast('Updated — panel restarting, refresh in 10 seconds');
+      setTimeout(()=>location.reload(), 10000);
+    } else toast('Update failed: ' + result.error);
+  }catch(e){ toast('Update failed'); }
+}
+async function checkUpdate(){
+  const el = document.getElementById('update-status');
+  const r = await fetch('/update/check', {method:'POST'});
+  const result = await r.json();
+  el.textContent = result.ok
+    ? (result.available
+       ? `New version ${result.latest} available (current ${result.current})`
+       : `You are on the latest version (${result.current})`)
+    : result.error;
+}
+async function installUpdate(){
+  if(!confirm('Download and install the update? Panel will restart.')) return;
+  const r = await fetch('/update/from-url', {method:'POST'});
+  const result = await r.json();
+  toast(result.ok ? 'Updated — restarting, refresh in 10 seconds'
+                  : 'Update failed: ' + result.error);
+  if(result.ok) setTimeout(()=>location.reload(), 10000);
+}
+function addNode(ev){
+  ev.preventDefault();
+  postForm('/nodes/add', new FormData(ev.target))
+    .then(async ()=>{ toast('Node added'); await load(); });
+  return false;
+}
+function addReseller(ev){
+  ev.preventDefault();
+  postForm('/resellers/add', new FormData(ev.target))
+    .then(async ()=>{ toast('Reseller added'); await load(); });
+  return false;
+}
+
+function gauge(pct,label,foot,delay){
+  const color = pct>85 ? '#ff3b30' : '#0a84ff';
+  return `<div class="rise bg-card/90 border border-line rounded-[22px] p-5 text-center hover:-translate-y-1 transition duration-300" style="animation-delay:${delay}ms">
+    <div class="w-[118px] h-[118px] rounded-full mx-auto flex items-center justify-center relative"
+      style="background:conic-gradient(${color} ${pct*3.6}deg,#1c1c1e 0)">
+      <div class="absolute inset-[11px] rounded-full bg-[#0a0a0c]"></div>
+      <b class="relative text-[23px] font-extrabold">${pct}%</b></div>
+    <div class="text-zinc-500 text-[13px] font-semibold mt-3">${label}</div>
+    <div class="text-zinc-500 text-xs mt-0.5">${foot}</div></div>`;
+}
+function renderSystem(c){
+  const s = DATA.stats;
+  const ramPct = Math.round((s.ram_used||0)*100/Math.max(1,s.ram_total||1));
+  const diskPct = Math.round((s.disk_used||0)*100/Math.max(1,s.disk_total||1));
+  const swapPct = s.swap_total ? Math.round((s.swap_used||0)*100/s.swap_total) : 0;
+  c.innerHTML = header('System status','Server health, like Sanaei panel',
+    `<button onclick="if(confirm('Restart Hydra service?'))act('/restart-hydra',{},'Hydra restarted')"
+      class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-5 py-2.5 text-sm font-semibold">Restart Hydra</button>`) + `
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mt-7">
+    ${gauge(s.cpu_pct||0,'CPU',(s.cpus||'-')+' cores · load '+(s.load||'-'),0)}
+    ${gauge(ramPct,'Memory',fmt(s.ram_used||0)+' of '+fmt(s.ram_total||0),60)}
+    ${gauge(swapPct,'Swap',fmt(s.swap_used||0)+' of '+fmt(s.swap_total||0),120)}
+    ${gauge(diskPct,'Disk',fmt(s.disk_used||0)+' of '+fmt(s.disk_total||0),180)}
+  </div>
+  <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5 mt-3.5">
+    ${statCard('Network in',fmt(s.net_in||0),'',false,0)}
+    ${statCard('Network out',fmt(s.net_out||0),'',false,50)}
+    ${statCard('Connections',s.connections||'-','',false,100)}
+    ${statCard('Uptime',s.uptime||'-','',false,150)}
+    ${statCard('Hydra version',esc(s.hydra_version||'-'),'',false,200)}
+    ${statCard('Panel version',DATA.version,'',false,250)}
+  </div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4">
+    <h3 class="font-bold text-[17px] mb-3">Hydra entries</h3>
+    <pre class="bg-black/60 border border-line rounded-2xl p-4 text-xs text-zinc-400 overflow-auto font-mono">${esc(s.hydra||'')}</pre></div>`;
+}
+
+function renderOnline(c){
+  let rows = '';
+  for(const x of DATA.customers)
+    for(const ip of x.online_ips)
+      rows += `<tr class="border-b border-zinc-900 last:border-0 hover:bg-white/[.02]">
+        <td class="py-4 px-3 font-bold text-sm">${esc(x.name)}</td>
+        <td class="px-3 font-mono text-[13px]">${esc(ip)}</td>
+        <td class="px-3 text-sm">${fmt(x.used)}</td></tr>`;
+  if(!rows) rows = `<tr><td colspan="3" class="text-center text-zinc-500 py-12">No clients online right now.</td></tr>`;
+  c.innerHTML = header('Online clients','Live source IPs per customer') + `
+  <div class="rise bg-card/90 border border-line rounded-[22px] px-4 mt-7 overflow-x-auto">
+    <table class="w-full min-w-[560px]"><thead><tr class="text-left text-zinc-500 text-xs">
+    <th class="py-3.5 px-3 font-semibold">Customer</th><th class="px-3 font-semibold">Source IP</th>
+    <th class="px-3 font-semibold">Total usage</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+
+function field(label, inner){
+  return `<div><label class="text-xs text-zinc-400 font-semibold">${label}</label>
+    <div class="mt-1.5">${inner}</div></div>`;
+}
+const inputCls = 'w-full bg-zinc-900 border border-zinc-800 rounded-full px-4 py-3 text-sm';
+function renderSettings(c){
+  const s = DATA.settings || {};
+  c.innerHTML = header('Settings','Telegram bot, security and thresholds') + `
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-7">
+    <h3 class="font-bold text-[17px] mb-4">Telegram notifications</h3>
+    <form onsubmit="return saveSettings(event)" class="space-y-4">
+      <div class="grid md:grid-cols-2 gap-4">
+        ${field('Bot token',`<input name="telegram_token" value="${esc(s.telegram_token||'')}" placeholder="123456:ABC..." class="${inputCls}">`)}
+        ${field('Chat ID',`<input name="telegram_chat" value="${esc(s.telegram_chat||'')}" placeholder="123456789" class="${inputCls}">`)}
+        ${field('Traffic alert threshold %',`<input name="alert_pct" type="number" value="${s.alert_pct??80}" min="1" max="100" class="${inputCls}">`)}
+        ${field('Expiry alert (days)',`<input name="expiry_days" type="number" value="${s.expiry_days??3}" min="0" class="${inputCls}">`)}
+      </div>
+      <div class="flex gap-2.5">
+        <button class="bg-brand hover:bg-blue-500 transition rounded-full px-6 py-3 text-sm font-bold">Save settings</button>
+        <button type="button" onclick="act('/test-telegram',{},'Test message sent')" class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-6 py-3 text-sm font-semibold">Send test message</button>
+      </div></form></div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4" style="animation-delay:40ms">
+    <h3 class="font-bold text-[17px] mb-4">Panel account</h3>
+    <form onsubmit="return saveSettings(event)" class="space-y-4">
+      <div class="grid md:grid-cols-2 gap-4">
+        ${field('Username',`<input name="admin_username" value="${esc(s.admin_username||'admin')}" class="${inputCls}">`)}
+        ${field('New password',`<input name="new_password" type="password" placeholder="Leave empty to keep" class="${inputCls}">`)}
+      </div>
+      <button class="bg-brand hover:bg-blue-500 transition rounded-full px-6 py-3 text-sm font-bold">Save account</button>
+    </form></div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4" style="animation-delay:80ms">
+    <h3 class="font-bold text-[17px] mb-4">Security</h3>
+    <form onsubmit="return saveSettings(event)" class="space-y-4">
+      <div class="grid md:grid-cols-2 gap-4">
+        ${field('New panel password',`<input name="new_password" type="password" placeholder="Leave empty to keep" class="${inputCls}">`)}
+        ${field('2FA secret (base32)',`<input name="totp_secret" value="${esc(s.totp_secret||'')}" placeholder="JBSWY3DPEHPK3PXP" class="${inputCls}">`)}
+      </div>
+      <button class="bg-brand hover:bg-blue-500 transition rounded-full px-6 py-3 text-sm font-bold">Save security</button>
+    </form></div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4" style="animation-delay:120ms">
+    <h3 class="font-bold text-[17px] mb-4">Branding, API &amp; security</h3>
+    <form onsubmit="return saveSettings(event)" class="space-y-4">
+      <div class="grid md:grid-cols-2 gap-4">
+        ${field('Brand name (customer pages)',`<input name="brand_name" value="${esc(s.brand_name||'')}" placeholder="Bunny Shop" class="${inputCls}">`)}
+        ${field('Brand color',`<input name="brand_color" type="color" value="${esc(s.brand_color||'#0066ff')}" class="${inputCls}">`)}
+        ${field('API token (sales bot / nodes)',`<input name="api_token" value="${esc(s.api_token||'')}" placeholder="Long random token" class="${inputCls}">`)}
+        ${field('Secret panel path',`<input name="panel_path" value="${esc(s.panel_path||'')}" placeholder="e.g. x7k2p9 (empty = off)" class="${inputCls}">`)}
+        ${field('Trusted IPs (exempt from IP limit)',`<input name="trusted_ips" value="${esc((s.trusted_ips||[]).join(' '))}" placeholder="1.2.3.4 5.6.7.8" class="${inputCls}">`)}
+        ${field('IP limit mode',`<select name="ip_limit_mode" class="${inputCls}">
+          <option value="disable" ${s.ip_limit_mode!=='ban'?'selected':''}>Disable account</option>
+          <option value="ban" ${s.ip_limit_mode==='ban'?'selected':''}>Ban excess IPs (1 hour)</option></select>`)}
+        ${field('Health monitor (auto-restart Hydra)',`<select name="health_monitor" class="${inputCls}">
+          <option value="1" ${s.health_monitor!==false?'selected':''}>On</option>
+          <option value="0" ${s.health_monitor===false?'selected':''}>Off</option></select>`)}
+        ${field('Daily Telegram backup',`<select name="daily_backup" class="${inputCls}">
+          <option value="1" ${s.daily_backup!==false?'selected':''}>On</option>
+          <option value="0" ${s.daily_backup===false?'selected':''}>Off</option></select>`)}
+      </div>
+      <button class="bg-brand hover:bg-blue-500 transition rounded-full px-6 py-3 text-sm font-bold">Save</button>
+      <p class="text-zinc-500 text-xs">Secret path: after saving, panel moves to /your-path/ — bookmark it before closing this tab.</p>
+    </form></div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4" style="animation-delay:140ms">
+    <h3 class="font-bold text-[17px] mb-2">Nodes (other servers)</h3>
+    <p class="text-zinc-500 text-sm mb-4">Connect another HydraW server: set the same API token there, add it here, then pick it when creating a customer.</p>
+    <form onsubmit="return addNode(event)" class="flex gap-2.5 flex-wrap">
+      <input name="name" required placeholder="Node name" class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm">
+      <input name="url" required placeholder="https://panel2.example.com" class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm flex-1 min-w-[220px]">
+      <input name="token" required placeholder="Node API token" class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm">
+      <button class="bg-brand hover:bg-blue-500 transition rounded-full px-6 py-3 text-sm font-bold">Add node</button>
+    </form>
+    <div class="mt-4 space-y-2">${(DATA.nodes||[]).map(n=>`
+      <div class="flex justify-between items-center bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-3 text-sm">
+        <span><b>${esc(n.name)}</b> <span class="text-zinc-500">${esc(n.url)}</span></span>
+        <button onclick="act('/nodes/delete',{name:'${esc(n.name)}'},'Node removed')"
+          class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition px-3.5 py-1.5 rounded-full text-xs font-semibold">Remove</button>
+      </div>`).join('') || '<div class="text-zinc-500 text-sm">No nodes yet.</div>'}</div></div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4" style="animation-delay:150ms">
+    <h3 class="font-bold text-[17px] mb-2">Panel update</h3>
+    <p class="text-zinc-500 text-sm mb-4">Current version: <b>${DATA.version}</b>.
+    Upload the update zip here — panel replaces its files, backs up the old
+    ones, and restarts itself. Customers and settings stay untouched.</p>
+    <div class="flex gap-2.5 flex-wrap items-center">
+      <input type="file" id="update-file" accept=".zip"
+        class="bg-zinc-900 border border-zinc-800 rounded-full px-5 py-3 text-sm">
+      <button onclick="uploadUpdate()" class="bg-brand hover:bg-blue-500 transition rounded-full px-6 py-3 text-sm font-bold">Upload &amp; update</button>
+    </div>
+    <form onsubmit="return saveSettings(event)" class="mt-5 space-y-3">
+      ${field('Update URL (version.json for one-click updates)',
+        `<input name="update_url" value="${esc(s.update_url||'')}" placeholder="https://…/version.json" class="${inputCls}">`)}
+      <div class="flex gap-2.5">
+        <button class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-6 py-3 text-sm font-semibold">Save URL</button>
+        <button type="button" onclick="checkUpdate()" class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-6 py-3 text-sm font-semibold">Check for update</button>
+        <button type="button" onclick="installUpdate()" class="bg-brand hover:bg-blue-500 transition rounded-full px-6 py-3 text-sm font-bold">Install update</button>
+      </div>
+      <div id="update-status" class="text-zinc-500 text-xs"></div>
+    </form></div>
+  <div class="rise bg-card/90 border border-line rounded-[22px] p-6 mt-4" style="animation-delay:160ms">
+    <h3 class="font-bold text-[17px] mb-2">Backup &amp; restore</h3>
+    <p class="text-zinc-500 text-sm mb-4">Download a backup, or paste a backup JSON to restore customers.</p>
+    <a href="/backup.json"><button class="bg-zinc-800 hover:bg-zinc-700 transition rounded-full px-6 py-3 text-sm font-semibold">Download backup</button></a>
+    <form onsubmit="return restoreBackup(event)" class="mt-4 space-y-3">
+      <textarea name="backup" rows="5" placeholder="Paste backup JSON here"
+        class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 text-sm font-mono"></textarea>
+      <button class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition rounded-full px-6 py-3 text-sm font-bold">Restore backup</button>
+    </form></div>`;
+}
+
+function renderLogs(c){
+  const rows = (DATA.log||[]).slice(0,50).map(e=>`<tr class="border-b border-zinc-900 last:border-0">
+    <td class="py-3.5 px-3 text-zinc-500 text-xs whitespace-nowrap font-mono">${new Date(e.t*1000).toLocaleString('en-GB')}</td>
+    <td class="px-3 text-sm">${esc(e.text)}</td></tr>`).join('')
+    || '<tr><td class="text-zinc-500 py-8 text-center">No log entries</td></tr>';
+  c.innerHTML = header('Activity log','Latest panel events') + `
+  <div class="rise bg-card/90 border border-line rounded-[22px] px-4 mt-7 overflow-x-auto">
+    <table class="w-full"><tbody>${rows}</tbody></table></div>`;
+}
+
+async function bulkAction(action){
+  const ids = [...document.querySelectorAll('.bulk-check:checked')]
+    .map(c => c.value);
+  if(!ids.length){ toast('Select customers first'); return; }
+  if(action==='delete' && !confirm('Delete '+ids.length+' customers?')) return;
+  const fd = new FormData();
+  ids.forEach(id => fd.append('ids', id));
+  fd.append('action', action);
+  await postForm('/bulk', fd);
+  toast('Bulk '+action+' done'); await load();
+}
+async function postForm(path, formData){
+  const r = await fetch(path, {method:'POST', body:new URLSearchParams(formData)});
+  return r;
+}
+async function act(path, fields, msg){
+  await postForm(path, fields);
+  toast(msg); await load();
+}
+function editCustomer(ev, id){
+  ev.preventDefault();
+  const fd = new FormData(ev.target); fd.append('id', id);
+  postForm('/edit', fd).then(async ()=>{ toast('Saved'); await load(); });
+  return false;
+}
+function saveSettings(ev){
+  ev.preventDefault();
+  postForm('/settings', new FormData(ev.target))
+    .then(async ()=>{ toast('Settings saved'); await load(); });
+  return false;
+}
+function restoreBackup(ev){
+  ev.preventDefault();
+  if(!confirm('Restore will replace current customers. Continue?')) return false;
+  postForm('/restore', new FormData(ev.target))
+    .then(async ()=>{ toast('Backup restored'); await load(); });
+  return false;
+}
+function copySub(token){
+  navigator.clipboard.writeText(location.origin + '/sub/' + token);
+  toast('Subscription link copied');
+}
+function openModal(){
+  const nodeSel = document.getElementById('f-node');
+  nodeSel.innerHTML = '<option value="local">This server</option>' +
+    (DATA.nodes||[]).map(n =>
+      `<option value="${esc(n.name)}">${esc(n.name)} (node)</option>`).join('');
+  document.getElementById('f-locations').innerHTML = DATA.locations.map(loc =>
+    `<label class="bg-zinc-900 border border-zinc-800 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer hover:border-brand transition">
+     <input type="checkbox" name="locations" value="${loc}" checked class="accent-[#0a84ff]"> ${FLAGS[loc]||''} ${loc}</label>`).join('');
+  const m = document.getElementById('modal');
+  m.classList.remove('hidden'); m.classList.add('flex');
+}
+function closeModal(){
+  const m = document.getElementById('modal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+}
+function applyPlan(){
+  const p = PLANS[document.getElementById('f-plan').value];
+  if(!p) return;
+  document.getElementById('f-cap').value = p.cap;
+  document.getElementById('f-days').value = p.days;
+  document.getElementById('f-ip').value = p.ip;
+  document.getElementById('f-rate').value = p.rate;
+  document.getElementById('f-note').value = p.note;
+}
+document.getElementById('add-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const btn = ev.target.querySelector('button');
+  btn.textContent = 'Creating…'; btn.disabled = true;
+  const r = await postForm('/add', new FormData(ev.target));
+  if(!r.ok){ toast(await r.text()); btn.textContent='Create customer';
+    btn.disabled=false; return; }
+  closeModal(); toast('Customer created');
+  btn.textContent = 'Create customer'; btn.disabled = false;
+  ev.target.reset(); await load(); go('users');
+});
+document.getElementById('modal').addEventListener('click', ev => {
+  if(ev.target.id === 'modal') closeModal();
+});
+if(document.documentElement.dataset.theme==='light')
+  document.querySelectorAll('.theme-btn').forEach(b=>b.textContent='🌙 Dark mode');
+
+const FA = {Dashboard:'داشبورد',Customers:'مشتری‌ها',Inbounds:'اینباندها',
+Locations:'لوکیشن‌ها','System status':'وضعیت سیستم','Online clients':'مشتری‌های آنلاین',
+Resellers:'نماینده‌ها',Settings:'تنظیمات','Activity log':'گزارش فعالیت',
+'New customer':'مشتری جدید','Sign out':'خروج','Light mode':'حالت روشن',
+'Dark mode':'حالت تیره','Online now':'آنلاین الان','Total usage':'مصرف کل',
+'Server RAM':'رم سرور',Disk:'دیسک',Active:'فعال',Disabled:'غیرفعال',
+Offline:'آفلاین',Profile:'پروفایل','Copy sub link':'کپی لینک اشتراک',
+'Reset usage':'ریست مصرف',Disable:'غیرفعال کن',Enable:'فعال کن',Delete:'حذف',
+'Usage chart':'نمودار مصرف','Hydra entries':'اینتری‌های هایدرا',
+'Add location':'افزودن لوکیشن','Sync from Hydra':'همگام‌سازی از هایدرا',
+'Add reseller':'افزودن نماینده','Panel account':'اکانت پنل',Security:'امنیت',
+'Telegram notifications':'اعلان‌های تلگرام','Backup & restore':'بکاپ و بازیابی',
+'Export CSV':'خروجی CSV',Backup:'بکاپ',All:'همه','All tags':'همه تگ‌ها'};
+function applyLang(){
+  const fa = localStorage.getItem('hydra-lang') === 'fa';
+  document.documentElement.dir = fa ? 'rtl' : 'ltr';
+  document.querySelectorAll('.lang-btn').forEach(b =>
+    b.textContent = fa ? '🌐 English' : '🌐 فارسی');
+  if(!fa) return;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    const t = n.textContent.trim();
+    if(FA[t]) n.textContent = n.textContent.replace(t, FA[t]);
+  });
+}
+function toggleLang(){
+  const fa = localStorage.getItem('hydra-lang') === 'fa';
+  localStorage.setItem('hydra-lang', fa ? 'en' : 'fa');
+  location.reload();
+}
+
+setInterval(()=>{ const c=document.getElementById('clock');
+  if(c) c.textContent = new Date().toLocaleTimeString('en-GB'); }, 1000);
+setInterval(async ()=>{
+  if(document.hidden || page !== 'dash') return;
+  const r = await fetch('/api/data');
+  if(r.ok){ DATA = await r.json(); render(); }
+}, 15000);
+load();
+</script>
+</body>
+</html>
