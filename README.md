@@ -21,7 +21,7 @@ inside the panel: Settings → Panel update.
 
 ## Author
 
-HydraW is created and maintained by [Abolfazljy](https://github.com/Abolfazljy).
+HydraW is created and maintained by [Abolfazljy](https://github.com/Abolfazljy) ([@Eror404Bin](https://t.me/Eror404Bin) on Telegram).
 
 ## License
 
