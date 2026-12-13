@@ -55,12 +55,24 @@ PANEL_PATH=""
 if [ "$ans" = "y" ] || [ "$ans" = "Y" ]; then
   PANEL_PATH=$(head -c 12 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9' | head -c 16)
 fi
-read -rp "Domain for HTTPS (empty = skip, e.g. panel.example.com): " PANEL_DOMAIN
+read -rp "Panel domain for HTTPS (empty = skip, e.g. panel.example.com): " PANEL_DOMAIN
+SUB_DOMAIN=""
+CF_ANS=""
+CF_TOKEN=""
+CF_ZONE_ID=""
+if [ -n "$PANEL_DOMAIN" ]; then
+  read -rp "Subscription domain, separate from panel (empty = same, e.g. link.example.com): " SUB_DOMAIN
+  read -rp "Behind Cloudflare (orange cloud)? [y/N] " CF_ANS
+  if [ "$CF_ANS" = "y" ] || [ "$CF_ANS" = "Y" ]; then
+    read -rsp "Cloudflare API token (Zone.DNS Edit): " CF_TOKEN; echo
+    read -rp "Cloudflare Zone ID (domain Overview page, right side): " CF_ZONE_ID
+  fi
+fi
 read -rp "Configure firewall (ufw) for panel + Hydra ports? [y/N] " FIREWALL_ANS
 
-python3 - "$PANEL_USERNAME" "$PANEL_PASSWORD" "$PANEL_PATH" "$PANEL_DOMAIN" <<'PYEOF2'
+python3 - "$PANEL_USERNAME" "$PANEL_PASSWORD" "$PANEL_PATH" "$PANEL_DOMAIN" "$SUB_DOMAIN" <<'PYEOF2'
 import hashlib, json, sys
-username, password, path, domain = sys.argv[1:5]
+username, password, path, domain, sub = sys.argv[1:6]
 try:
     s = json.load(open("settings.json"))
 except Exception:
@@ -71,6 +83,8 @@ if path:
     s["panel_path"] = path
 if domain:
     s["domain"] = domain
+if sub:
+    s["sub_domain"] = sub
 json.dump(s, open("settings.json", "w"), indent=2)
 PYEOF2
 
@@ -107,9 +121,9 @@ if [ "$FIREWALL_ANS" = "y" ] || [ "$FIREWALL_ANS" = "Y" ]; then
 fi
 
 if [ -n "$PANEL_DOMAIN" ]; then
-  read -rp "Behind Cloudflare (orange cloud)? [y/N] " CF_ANS
   if [ "$CF_ANS" = "y" ] || [ "$CF_ANS" = "Y" ]; then
-    bash setup-cloudflare.sh "$PANEL_DOMAIN" \
+    CF_TOKEN="$CF_TOKEN" CF_ZONE_ID="$CF_ZONE_ID" \
+      bash setup-cloudflare.sh "$PANEL_DOMAIN" "$SUB_DOMAIN" \
       || echo "Cloudflare HTTPS failed; run: hydraw -> 24"
   else
     bash setup-https.sh "$PANEL_DOMAIN" \
@@ -125,6 +139,7 @@ echo ""
 echo "✅ HydraW is ready"
 echo "   URL      : http://$IP:$PANEL_PORT/$PANEL_PATH"
 [ -n "$PANEL_DOMAIN" ] && echo "   Domain   : https://$PANEL_DOMAIN/$PANEL_PATH"
+[ -n "$SUB_DOMAIN" ] && echo "   Sub link : https://$SUB_DOMAIN"
 echo "   Username : $PANEL_USERNAME"
 echo "   Password : $PANEL_PASSWORD"
 echo "   Menu     : hydraw"
