@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.54"
+PANEL_VERSION = "13.55"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -728,6 +728,7 @@ def disable_flow_offload():
         items = json.loads(out).get("nftables", [])
     except Exception:
         return
+    deleted = 0
     for item in items:
         rule = item.get("rule")
         if not rule:
@@ -737,12 +738,15 @@ def disable_flow_offload():
             rc, out = run(["nft", "delete", "rule", rule["family"],
                            rule["table"], rule["chain"], "handle",
                            str(rule["handle"])])
+            deleted += 1
             _offload_log.append(f"{rule['family']} {rule['table']} "
                                 f"{rule['chain']} #{rule['handle']} "
                                 f"rc={rc} {out}")
     # Existing offloaded flows stay offloaded until they expire;
-    # flush them so new connections take the countable path.
-    run(["conntrack", "-F", "-p", "udp"])
+    # flush them so new connections take the countable path. Only
+    # when a rule was actually removed, or usage accounting resets.
+    if deleted:
+        run(["conntrack", "-F", "-p", "udp"])
 
 
 def enforce_limits():
