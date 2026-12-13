@@ -957,8 +957,8 @@ function restoreBackup(ev){
 }
 function copySub(token){
   const sub = (DATA.settings||{}).sub_domain;
-  const base = sub ? 'https://' + sub.replace(/^https?:\/\//,'').replace(/\/$/,'')
-                   : location.origin;
+  const host = sub ? sub.replace(/^https?:\/\//,'').split('/')[0] : '';
+  const base = host ? 'https://' + host : location.origin;
   navigator.clipboard.writeText(base + '/status/' + token);
   toast('Subscription link copied');
 }
