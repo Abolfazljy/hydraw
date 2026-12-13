@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.39"
+PANEL_VERSION = "13.40"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -434,6 +434,8 @@ def online_ips(customers):
     if rc != 0:
         return result
     for line in out.splitlines():
+        if "[ASSURED]" not in line:
+            continue  # stale/one-way flow, not a live connection
         src = dport = None
         for token in line.split():
             if token.startswith("src=") and src is None:
