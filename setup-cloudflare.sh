@@ -57,7 +57,10 @@ $DOMAIN {
     reverse_proxy 127.0.0.1:$PANEL_PORT
 }
 EOF
-systemctl reload caddy || systemctl restart caddy
+chown -R caddy:caddy /etc/hydraw/ssl 2>/dev/null || true
+chmod 750 /etc/hydraw /etc/hydraw/ssl
+chmod 640 /etc/hydraw/ssl/key.pem /etc/hydraw/ssl/cert.pem
+systemctl restart caddy
 echo "Done: https://$DOMAIN (behind Cloudflare)"
 echo "In Cloudflare DNS keep the orange cloud ON for $DOMAIN,"
 echo "SSL mode: Full (strict). Restrict panel port $PANEL_PORT"
