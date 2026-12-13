@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.50"
+PANEL_VERSION = "13.51"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -728,6 +728,9 @@ def disable_flow_offload():
             _offload_log.append(f"{rule['family']} {rule['table']} "
                                 f"{rule['chain']} #{rule['handle']} "
                                 f"rc={rc} {out}")
+    # Existing offloaded flows stay offloaded until they expire;
+    # flush them so new connections take the countable path.
+    run(["conntrack", "-F", "-p", "udp"])
 
 
 def enforce_limits():
