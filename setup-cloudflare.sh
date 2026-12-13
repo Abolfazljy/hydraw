@@ -51,13 +51,40 @@ if ! command -v caddy >/dev/null; then
     | tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null
   apt-get update -qq && apt-get install -y -qq caddy >/dev/null
 fi
-cat > /etc/caddy/Caddyfile <<EOF
+SUB_DOMAIN="${2:-}"
+if [ -z "$SUB_DOMAIN" ]; then
+  read -rp "Subscription domain (empty = same as panel, e.g. sub.example.com): " SUB_DOMAIN
+fi
+if [ -n "$SUB_DOMAIN" ]; then
+  "$HOME/.acme.sh/acme.sh" --issue --dns dns_cf -d "$SUB_DOMAIN" --force || true
+  mkdir -p /etc/hydraw/ssl-sub
+  "$HOME/.acme.sh/acme.sh" --install-cert -d "$SUB_DOMAIN" \
+    --key-file /etc/hydraw/ssl-sub/key.pem \
+    --fullchain-file /etc/hydraw/ssl-sub/cert.pem \
+    --reloadcmd "systemctl reload caddy || systemctl restart caddy || true"
+  cat > /etc/caddy/Caddyfile <<EOF
+$DOMAIN {
+    tls /etc/hydraw/ssl/cert.pem /etc/hydraw/ssl/key.pem
+    reverse_proxy 127.0.0.1:$PANEL_PORT
+}
+$SUB_DOMAIN {
+    tls /etc/hydraw/ssl-sub/cert.pem /etc/hydraw/ssl-sub/key.pem
+    @sub path /status/* /sub/* /server-status
+    handle @sub {
+        reverse_proxy 127.0.0.1:$PANEL_PORT
+    }
+    respond "Not found" 404
+}
+EOF
+else
+  cat > /etc/caddy/Caddyfile <<EOF
 $DOMAIN {
     tls /etc/hydraw/ssl/cert.pem /etc/hydraw/ssl/key.pem
     reverse_proxy 127.0.0.1:$PANEL_PORT
 }
 EOF
-chown -R caddy:caddy /etc/hydraw/ssl 2>/dev/null || true
+fi
+chown -R caddy:caddy /etc/hydraw 2>/dev/null || true
 chmod 750 /etc/hydraw /etc/hydraw/ssl
 chmod 640 /etc/hydraw/ssl/key.pem /etc/hydraw/ssl/cert.pem
 systemctl restart caddy
