@@ -42,7 +42,10 @@ tailwind.config = { theme: { extend: {
   html[data-theme="light"] .text-zinc-500{color:#6b7280!important}
   html[data-theme="light"] .bg-zinc-900,html[data-theme="light"] .bg-zinc-800{background:#eef1f7!important;color:#111318!important}
   html[data-theme="light"] .bg-zinc-900\/70{background:#eef1f7!important}
-  html[data-theme="light"] .bg-black\/60{background:#0d1117!important}
+  html[data-theme="light"] .bg-black\/60{background:#0d1117!important;color:#a5ddff!important}
+  html[data-theme="light"] .statcard{background:#ffffff!important;border-color:#e3e7f0!important;color:#111318!important;box-shadow:0 6px 24px rgba(15,35,90,.06)}
+  html[data-theme="light"] .statcard .text-zinc-500{color:#6b7280!important}
+  html[data-theme="light"] pre{color:#a5ddff!important}
   html[data-theme="light"] .hover\:bg-zinc-700:hover{background:#dde4f2!important}
   html[data-theme="light"] .navbtn:not(.active):hover{background:#e8edf7!important;color:#111318!important}
   html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea{background:#fff!important;border-color:#d7dde9!important;color:#111318!important}
@@ -157,7 +160,11 @@ const PAGES = [
   ['settings','⚙','Settings'],
   ['logs','☰','Activity log'],
 ];
-const FLAGS = {Stockholm:'🇸🇪',Istanbul:'🇹🇷',Frankfurt:'🇩🇪',Amsterdam:'🇳🇱',London:'🇬🇧',Paris:'🇫🇷',Dubai:'🇦🇪','US East':'🇺🇸',Zurich:'🇨🇭',Toronto:'🇨🇦',Singapore:'🇸🇬',Tokyo:'🇯🇵',Sydney:'🇦🇺',Mumbai:'🇮🇳','Hong Kong':'🇭🇰',Warsaw:'🇵🇱',Madrid:'🇪🇸',Milan:'🇮🇹',Vienna:'🇦🇹',Prague:'🇨🇿',Bucharest:'🇷🇴',Helsinki:'🇫🇮',Oslo:'🇳🇴',Copenhagen:'🇩🇰',Dublin:'🇮🇪',Brussels:'🇧🇪'};
+const CODES = {Stockholm:'SE',Istanbul:'TR',Frankfurt:'DE',Amsterdam:'NL',London:'GB',Paris:'FR',Dubai:'AE','US East':'US',Zurich:'CH',Toronto:'CA',Singapore:'SG',Tokyo:'JP',Sydney:'AU',Mumbai:'IN','Hong Kong':'HK',Warsaw:'PL',Madrid:'ES',Milan:'IT',Vienna:'AT',Prague:'CZ',Bucharest:'RO',Helsinki:'FI',Oslo:'NO',Copenhagen:'DK',Dublin:'IE',Brussels:'BE',Tirana:'AL'};
+const FLAGS = {};
+const flagBadge = loc => CODES[loc]
+  ? `<span style="display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 6px;border-radius:7px;background:linear-gradient(135deg,#0a84ff,#0047e0);color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px;vertical-align:-4px">${CODES[loc]}</span>`
+  : '<span style="font-size:18px">🌐</span>';
 const PLANS = {shared:{cap:50,days:30,ip:2,rate:0,note:'Shared plan'},
   dedicated:{cap:100,days:30,ip:3,rate:0,note:'Dedicated plan'},
   premium:{cap:200,days:30,ip:5,rate:0,note:'Premium plan'},
@@ -205,9 +212,9 @@ const liveBadge = `<span class="inline-flex items-center gap-2 bg-emerald-500/10
   <span id="clock" class="text-zinc-500 text-[13px] tabular-nums"></span>`;
 
 function statCard(label, num, foot, hero=false, delay=0, id=''){
-  return `<div class="rise rounded-[22px] p-5 border ${hero
+  return `<div class="rise statcard rounded-[22px] p-5 border ${hero
     ? 'bg-gradient-to-br from-[#0066ff] to-[#0040c8] border-transparent'
-    : 'bg-gradient-to-b from-[#101013] to-[#0a0a0c] border-line'} hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,87,255,.16)] transition duration-300"
+    : 'statcard bg-gradient-to-b from-[#101013] to-[#0a0a0c] border-line'} hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,87,255,.16)] transition duration-300"
     style="animation-delay:${delay}ms">
     <div class="text-[13px] font-semibold ${hero?'text-blue-200':'text-zinc-500'}">${label}</div>
     <div ${id?`id="${id}"`:''} class="text-[34px] font-extrabold tracking-tight my-1">${num}</div>
@@ -262,7 +269,7 @@ function renderDash(c){
         plugins:{ legend:{display:false},
           tooltip:{ callbacks:{ label: x => x.parsed.y + ' GB' } } },
         scales:{ x:{ ticks:{color:'#71717a',maxTicksLimit:8}, grid:{color:'rgba(255,255,255,.04)'} },
-                 y:{ ticks:{color:'#71717a',callback:v=>v+' GB'}, grid:{color:'rgba(255,255,255,.04)'} } },
+                 y:{ min:0, suggestedMax:1, ticks:{color:'#71717a',callback:v=>v+' GB'}, grid:{color:'rgba(255,255,255,.04)'} } },
         animation:{ duration:900, easing:'easeOutQuart' } }});
   }
 }
@@ -375,16 +382,16 @@ function renderUsers(c){
 
 function renderInbounds(c){
   const rows = DATA.inbounds.map((x,i)=>`<tr class="border-b border-zinc-900 last:border-0 hover:bg-white/[.02] transition rise" style="animation-delay:${i*50}ms">
-    <td class="py-4 px-3 font-bold text-sm">${FLAGS[x.location]||'🌐'} ${esc(x.location)}</td>
-    <td class="px-3 font-mono text-[13px]">UDP ${x.port}</td>
+    <td class="py-4 px-3 font-bold text-sm">${flagBadge(x.location)} ${esc(x.location)}</td>
+    <td class="px-3 font-mono text-[13px]">UDP ${x.port||'—'}</td>
     <td class="px-3 text-sm text-zinc-400">WireGuard via Hydra</td>
     <td class="px-3 text-sm">${x.clients}</td>
     <td class="px-3 text-sm">${x.online?'<span class="text-emerald-400">●</span> '+x.online:'0'}</td>
     <td class="px-3 font-bold text-sm">${fmt(x.traffic)}</td></tr>`).join('');
   const cards = DATA.inbounds.map((x,i)=>`<div class="rise bg-card/90 border border-line rounded-[20px] p-5 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,87,255,.16)] transition duration-300" style="animation-delay:${i*60}ms">
-    <div class="text-3xl">${FLAGS[x.location]||'🌐'}</div>
+    <div>${flagBadge(x.location)}</div>
     <div class="font-bold mt-2">${esc(x.location)}</div>
-    <div class="text-zinc-500 text-xs">Your port: UDP ${x.port}</div>
+    <div class="text-zinc-500 text-xs">Your port: UDP ${x.port||'—'}</div>
     <div class="text-xl font-extrabold mt-2.5">${fmt(x.traffic)}</div>
     <div class="text-zinc-500 text-xs">customer usage here</div></div>`).join('');
   c.innerHTML = header('Inbounds','Hydra entries by location — traffic per inbound') + `
@@ -401,7 +408,7 @@ function renderLocations(c){
   const cards = DATA.location_configs.map((x,i)=>`
     <div class="rise bg-card/90 border border-line rounded-[20px] p-5 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,87,255,.16)] transition duration-300" style="animation-delay:${i*50}ms">
       <div class="flex items-start justify-between">
-        <div class="text-3xl">${FLAGS[x.name]||'🌐'}</div>
+        <div class="text-3xl">${flagBadge(x.name)}</div>
         <button data-name="${esc(x.name)}" onclick="if(confirm('Remove this location?'))act('/locations/delete',{name:this.dataset.name},'Location removed')"
           class="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition px-3 py-1.5 rounded-full text-xs font-semibold">Remove</button>
       </div>
@@ -782,7 +789,7 @@ function openModal(){
       `<option value="${esc(n.name)}">${esc(n.name)} (node)</option>`).join('');
   document.getElementById('f-locations').innerHTML = DATA.locations.map(loc =>
     `<label class="bg-zinc-900 border border-zinc-800 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer hover:border-brand transition">
-     <input type="checkbox" name="locations" value="${esc(loc)}" checked class="accent-[#0a84ff]"> ${FLAGS[loc]||''} ${esc(loc)}</label>`).join('');
+     <input type="checkbox" name="locations" value="${esc(loc)}" checked class="accent-[#0a84ff]"> ${flagBadge(loc)} ${esc(loc)}</label>`).join('');
   const m = document.getElementById('modal');
   m.classList.remove('hidden'); m.classList.add('flex');
 }
