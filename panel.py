@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.45"
+PANEL_VERSION = "13.46"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -1925,6 +1925,22 @@ class Handler(BaseHTTPRequestHandler):
                                    "Cache-Control": "no-cache"})
                 with urllib.request.urlopen(req, timeout=20) as resp:
                     info = json.loads(resp.read().decode())
+                # GitHub raw CDN lags; the releases API is immediate.
+                try:
+                    api = urllib.request.Request(
+                        "https://api.github.com/repos/Abolfazljy/"
+                        "hydraw/releases/latest",
+                        headers={"User-Agent": "hydra-panel"})
+                    with urllib.request.urlopen(api, timeout=15) as r:
+                        rel = json.loads(r.read().decode())
+                    tag = (rel.get("tag_name") or "").lstrip("v")
+                    if tag:
+                        info = {"version": tag,
+                                "zip_url": "https://github.com/"
+                                "Abolfazljy/hydraw/releases/download/"
+                                f"v{tag}/hydraw.zip"}
+                except Exception:
+                    pass
                 if path == "/update/check":
                     self.send_json({"ok": True,
                                     "current": PANEL_VERSION,
