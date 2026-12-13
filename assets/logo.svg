@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220">
+<defs>
+<linearGradient id="h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0047e0"/></linearGradient>
+<linearGradient id="h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#002a80"/></linearGradient>
+</defs>
+<rect width="600" height="220" rx="28" fill="#04070f"/>
+<path d="M52 62 L84 30 L96 78 L76 128 L48 104 Z" fill="url(#h2)"/>
+<path d="M188 62 L156 30 L144 78 L164 128 L192 104 Z" fill="url(#h2)"/>
+<path d="M120 14 L162 58 L148 132 L120 176 L92 132 L78 58 Z" fill="url(#h1)"/>
+<path d="M120 14 L162 58 L120 84 L78 58 Z" fill="#a5ddff" opacity=".55"/>
+<path d="M96 92 l16 -7 -3 12 z" fill="#04070f"/>
+<path d="M144 92 l-16 -7 3 12 z" fill="#04070f"/>
+<path d="M120 176 v18 M120 194 l-11 13 M120 194 l11 13" stroke="#5ac8fa" stroke-width="6" stroke-linecap="round" fill="none"/>
+<text x="228" y="128" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-size="76" font-weight="800" fill="#ffffff" letter-spacing="-2">Hydra<tspan fill="#0a84ff">W</tspan></text>
+<text x="232" y="162" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-size="19" font-weight="600" fill="#64748b" letter-spacing="6">WINDSCRIBE RELAY PANEL</text>
+</svg>
