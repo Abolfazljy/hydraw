@@ -35,7 +35,7 @@ tailwind.config = { theme: { extend: {
   .rise{animation:rise .5s cubic-bezier(.22,1,.36,1) both}
   .live-dot{width:8px;height:8px;border-radius:50%;background:#30d158;animation:pulse-dot 1.6s infinite}
   .navbtn{position:relative;transition:all .22s cubic-bezier(.22,1,.36,1)}
-  .navbtn .navic{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;
+  .navbtn .navic{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;
     background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);transition:all .22s}
   .navbtn:hover{transform:translateX(3px);color:#fff}
   .navbtn:hover .navic{background:rgba(10,132,255,.16);border-color:rgba(10,132,255,.35);color:#5ac8fa}
@@ -45,7 +45,7 @@ tailwind.config = { theme: { extend: {
   .navbtn.active::before{content:'';position:absolute;left:-13px;top:20%;height:60%;width:4px;
     border-radius:99px;background:linear-gradient(#5ac8fa,#0a84ff);box-shadow:0 0 12px rgba(10,132,255,.8)}
   .navsec{font-size:10px;font-weight:800;letter-spacing:.18em;color:#5b5b63;
-    padding:14px 14px 5px;text-transform:uppercase}
+    padding:10px 14px 4px;text-transform:uppercase}
   #sidebar.collapsed{width:86px!important;padding:20px 12px}
   #sidebar.collapsed .navsec,#sidebar.collapsed .navbadge,
   #sidebar.collapsed .navbtn span:not(.navic),
@@ -115,7 +115,7 @@ tailwind.config = { theme: { extend: {
   <!-- Sidebar -->
   <aside id="sidebar" class="hidden md:flex w-64 shrink-0 flex-col gap-1.5 p-5 border-r border-line glass sticky top-0 h-screen transition-all duration-300">
     <div class="brand-row flex items-center text-[21px] font-extrabold tracking-tight px-2 pb-5"><span class="brand-text flex items-center"><svg viewBox="0 0 240 240" style="width:34px;height:34px;vertical-align:-9px;margin-inline-end:8px"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0047e0"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#002a80"/></linearGradient></defs><path d="M52 62 L84 30 L96 78 L76 128 L48 104 Z" fill="url(#lg2)"/><path d="M188 62 L156 30 L144 78 L164 128 L192 104 Z" fill="url(#lg2)"/><path d="M120 14 L162 58 L148 132 L120 176 L92 132 L78 58 Z" fill="url(#lg1)"/><path d="M120 14 L162 58 L120 84 L78 58 Z" fill="#a5ddff" opacity=".55"/><path d="M96 92 l16 -7 -3 12 z" fill="#04070f"/><path d="M144 92 l-16 -7 3 12 z" fill="#04070f"/><path d="M120 176 v18 M120 194 l-11 13 M120 194 l11 13" stroke="#5ac8fa" stroke-width="7" stroke-linecap="round" fill="none"/></svg>Hydra<span class="text-brand">W</span></span><button onclick="toggleSidebar()" title="Collapse menu" class="ml-auto w-8 h-8 rounded-[10px] bg-zinc-800/70 hover:bg-blue-500/20 hover:text-sky-400 transition text-sm shrink-0">⇤</button></div>
-    <div id="nav" class="flex flex-col gap-1.5"></div>
+    <div id="nav" class="flex flex-col gap-1 overflow-y-auto min-h-0 pr-0.5" style="scrollbar-width:none"></div>
     <div class="mt-auto rounded-[20px] p-4 border border-line glass">
       <div class="flex items-center gap-2.5">
         <span class="live-dot"></span>
@@ -273,7 +273,7 @@ function renderNav(){
                     ['Manage',['inbounds','locations','resellers']],
                     ['System',['system','settings','logs']]];
   const btn = ([id,ic,label]) =>
-    `<button onclick="go('${id}')" class="navbtn ${page===id?'active':''} flex items-center gap-3 px-3 py-2 rounded-[15px] text-sm font-semibold text-zinc-400 whitespace-nowrap w-full text-left">
+    `<button onclick="go('${id}')" class="navbtn ${page===id?'active':''} flex items-center gap-3 px-3 py-1.5 rounded-[14px] text-sm font-semibold text-zinc-400 whitespace-nowrap w-full text-left">
      <span class="navic">${navIcon(id)}</span><span>${label}</span>
      ${badges[id]?`<span class="navbadge">${badges[id]}</span>`:''}</button>`;
   const byId = Object.fromEntries(pages.map(p=>[p[0],p]));
