@@ -39,7 +39,7 @@ mkdir -p /etc/hydraw/ssl
 "$HOME/.acme.sh/acme.sh" --install-cert -d "$DOMAIN" \
   --key-file /etc/hydraw/ssl/key.pem \
   --fullchain-file /etc/hydraw/ssl/cert.pem \
-  --reloadcmd "systemctl reload caddy || systemctl restart caddy"
+  --reloadcmd "systemctl reload caddy || systemctl restart caddy || true"
 
 # Caddy with the issued certificate
 if ! command -v caddy >/dev/null; then
