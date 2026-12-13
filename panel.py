@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-PANEL_VERSION = "13.43"
+PANEL_VERSION = "13.44"
 PROFILE_DIR = os.path.join(BASE_DIR, "profiles")
 PASSWORD = os.environ.get("PANEL_PASSWORD", "")
 PORT = int(os.environ.get("PANEL_PORT", "8080"))
@@ -680,6 +680,21 @@ def health_check():
         _health_failures = 0
 
 
+_ip_excess_since = {}
+
+
+def _ip_excess_sustained(cust, cust_ips, grace=300):
+    """True only if excess IPs persist, so an IP change (mobile
+    network switch) does not cut the customer off."""
+    key = cust["id"]
+    now = time.time()
+    if len(cust_ips) <= cust.get("ip_limit", 0):
+        _ip_excess_since.pop(key, None)
+        return False
+    since = _ip_excess_since.setdefault(key, now)
+    return now - since >= grace
+
+
 def enforce_limits():
     """Cap / expiry / IP-limit enforcement + alerts. Returns #disabled."""
     data = load_data()
@@ -755,7 +770,8 @@ def enforce_limits():
         elif time.time() > cust["expiry"] and \
                 not cust.get("pending_start"):
             reason = "expired"
-        elif cust.get("ip_limit") and len(cust_ips) > cust["ip_limit"]:
+        elif cust.get("ip_limit") and len(cust_ips) > cust["ip_limit"] \
+                and _ip_excess_sustained(cust, cust_ips):
             if settings.get("ip_limit_mode") == "ban":
                 excess = sorted(cust_ips)[cust["ip_limit"]:]
                 for bad_ip in excess:
